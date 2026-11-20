@@ -4,9 +4,11 @@ import { LibraryPicker } from "./components/LibraryPicker/LibraryPicker";
 import { ThemedLogo } from "./components/ThemedLogo";
 import { Notices } from "./components/Notices/Notices";
 import { useLibrary } from "./hooks/useLibrary";
+import { useLibraryAutoScan } from "./hooks/useLibraryAutoScan";
 import { usePlayerSettings } from "./hooks/usePlayerSettings";
 import { useTheme } from "./hooks/useTheme";
 import { useLibraryAppModel } from "./hooks/useLibraryAppModel";
+import { invoke } from "@tauri-apps/api/core";
 import { LibraryAppShell } from "./app/LibraryAppShell";
 import { checkForUpdates } from "./utils/updates";
 import { t } from "./i18n";
@@ -19,6 +21,8 @@ function App() {
 	const library = useLibrary();
 	const [view, setView] = useState<Screen>("loading");
 	const [pickerError, setPickerError] = useState<string | null>(null);
+
+	useLibraryAutoScan(settings.lastPath, library.scan);
 
 	const goToPickerRef = useRef<() => void>(() => {});
 	const goToPicker = useCallback(() => goToPickerRef.current(), []);
@@ -35,6 +39,7 @@ function App() {
 
 	goToPickerRef.current = () => {
 		stop();
+		void invoke("stop_watching_library").catch(() => {});
 		setView("picker");
 	};
 

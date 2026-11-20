@@ -2,6 +2,17 @@ mod artists;
 mod cover;
 mod db;
 mod library;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod library_watch;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+mod library_watch {
+    use std::path::Path;
+    use tauri::AppHandle;
+    pub fn ensure_library_watch(_: &AppHandle, _: &Path) {}
+    pub fn stop_library_watch() {}
+    #[tauri::command(rename_all = "camelCase")]
+    pub fn stop_watching_library() {}
+}
 mod media_controls;
 mod metadata;
 mod scripts;
@@ -12,6 +23,7 @@ mod track;
 mod tray;
 
 use library::{cached_tracks, list_folders, read_text_file, scan_directory, validate_directory, write_text_file};
+use library_watch::stop_watching_library;
 use store::commands::*;
 use media_controls::set_media_state;
 use taskbar::set_taskbar_state;
@@ -87,6 +99,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             scan_directory,
             cached_tracks,
+            stop_watching_library,
             validate_directory,
             list_folders,
             write_text_file,

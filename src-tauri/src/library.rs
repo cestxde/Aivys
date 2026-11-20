@@ -19,7 +19,7 @@ const AUDIO_EXTENSIONS: &[&str] = &[
     "mpc", "spx", "aac",
 ];
 
-fn is_audio_file(path: &Path, include_mp4: bool) -> bool {
+pub(crate) fn is_audio_file(path: &Path, include_mp4: bool) -> bool {
     path.extension()
         .and_then(|ext| ext.to_str())
         .map(|ext| {
@@ -328,6 +328,7 @@ fn open_library(app: &tauri::AppHandle, base_path: &str, covers_dir: &Path) {
             log::warn!("cannot allow {} for the asset protocol: {err}", dir.display());
         }
     }
+    crate::library_watch::ensure_library_watch(app, Path::new(base_path));
 }
 
 /// `reuse_store`: the library was opened already (`cached_tracks`), this scan
