@@ -217,11 +217,15 @@
     opacity: 0.85;
 }
 
-/* Built-in playlists: a row of smaller cards above the user's playlists. */
+/* Built-in playlists: one row; scroll sideways if they do not fit. */
 .pinned-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--pinned-min), 1fr));
+    display: flex;
+    flex-wrap: nowrap;
     gap: 0.75rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
 }
 
 .playlists-density {
@@ -243,6 +247,11 @@
 }
 
 .pinned-card {
+    flex: 1 0 var(--pinned-min);
+    box-sizing: border-box;
+    width: var(--pinned-min);
+    min-width: var(--pinned-min);
+    max-width: calc(var(--pinned-min) * 1.45);
     gap: 0.4rem;
 }
 
