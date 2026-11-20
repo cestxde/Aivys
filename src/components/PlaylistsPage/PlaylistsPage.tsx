@@ -1,9 +1,10 @@
 import { useCallback, useState, type ComponentType, type CSSProperties } from "react";
-import { ArrowUpDown, Check, ChevronDown, LayoutGrid, List, MoreVertical, Plus, Sparkles, Upload } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown, Columns2, Columns3, Columns4, LayoutGrid, List, MoreVertical, Plus, Sparkles, Upload } from "lucide-react";
 import type { Playlist, SystemView, Track } from "../../types";
 import { PlaylistCover } from "../PlaylistCover/PlaylistCover";
 import { CardPlayButton, PinnedMark, PlayingMark } from "../CardPlayButton/CardPlayButton";
 import { pinnedFirst } from "../../hooks/usePins";
+import type { GridDensity } from "../../hooks/usePageLayouts";
 import { compareText, t } from "../../i18n";
 import { useRememberedScroll, useStoredState } from "../../hooks/useRemembered";
 import { ContextMenu, type MenuEntry } from "../ContextMenu/ContextMenu";
@@ -11,6 +12,14 @@ import { SearchInput } from "../SearchInput/SearchInput";
 import "./PlaylistsPage.css";
 
 export type PlaylistsLayout = "grid" | "list";
+export type { GridDensity };
+
+const DENSITIES: GridDensity[] = ["compact", "comfortable", "large"];
+
+const DensityIcon = ({ density }: { density: GridDensity }) => {
+	const Icon = density === "compact" ? Columns4 : density === "large" ? Columns2 : Columns3;
+	return <Icon size={16} />;
+};
 
 /** A built-in playlist pinned above the user's playlists. */
 export interface PinnedPlaylist {
@@ -31,6 +40,9 @@ interface PlaylistsPageProps {
     smartPaths: Map<string, string[]>;
     layout: PlaylistsLayout;
     onLayoutChange: (layout: PlaylistsLayout) => void;
+    /** Shared card grid density (playlists / artists / albums / tags). */
+    density: GridDensity;
+    onDensityChange: (density: GridDensity) => void;
     /** The page's filter, held by the app (on phones the top bar hosts it). */
     filter: string;
     onFilterChange: (value: string) => void;
@@ -126,6 +138,30 @@ export const LayoutToggle = ({ layout, onChange }: { layout: PlaylistsLayout; on
     </div>
 );
 
+/** Cycles compact → comfortable → large for the shared card grid. */
+export const DensityToggle = ({
+	density, onChange, visible = true,
+}: {
+	density: GridDensity;
+	onChange: (density: GridDensity) => void;
+	/** Hide while the page is in list mode. */
+	visible?: boolean;
+}) => {
+	if (!visible) return null;
+	const next = DENSITIES[(DENSITIES.indexOf(density) + 1) % DENSITIES.length];
+	return (
+		<button
+			type="button"
+			className="playlists-density"
+			title={`${t("common.density")}: ${t(`common.density.${density}`)}`}
+			aria-label={`${t("common.density")}: ${t(`common.density.${density}`)}`}
+			onClick={() => onChange(next)}
+		>
+			<DensityIcon density={density} />
+		</button>
+	);
+};
+
 /** Icon tile of a pinned playlist. */
 const PinnedCover = ({ item, size }: { item: PinnedPlaylist; size?: number }) => {
     const Icon = item.icon;
@@ -147,6 +183,8 @@ export const PlaylistsPage = ({
     smartPaths,
     layout,
     onLayoutChange,
+    density,
+    onDensityChange,
     filter,
     onFilterChange,
     onOpenPinned,
@@ -278,7 +316,7 @@ export const PlaylistsPage = ({
     ));
 
     return (
-        <div className="playlists-page" ref={scrollRef} onScroll={onPageScroll}>
+        <div className="playlists-page" data-density={density} ref={scrollRef} onScroll={onPageScroll}>
             <div className="playlists-toolbar">
                 <h1 className="playlists-title">
                     {t("nav.playlists")}
@@ -305,6 +343,7 @@ export const PlaylistsPage = ({
                     <ChevronDown size={14} />
                 </button>
                 <LayoutToggle layout={layout} onChange={onLayoutChange} />
+                <DensityToggle density={density} onChange={onDensityChange} visible={layout === "grid"} />
                 <button className="toolbar-button shuffle-button playlists-create" onClick={onCreateSmart}>
                     <Sparkles size={14} /> {t("playlists.newSmart")}
                 </button>

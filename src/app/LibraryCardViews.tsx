@@ -16,7 +16,7 @@ import type { LibraryAppShellProps } from "./libraryShellProps";
 export function LibraryCardViews(props: LibraryAppShellProps) {
 	const {
 		listView, pinned, showView, playTracks, files, trackStats, playingIn, playlists, tracksByPath,
-		smartPaths, layouts, setLayout, playlistsFilter, setPlaylistsFilter, playlistMenu, setMenu, pins,
+		smartPaths, layouts, setLayout, densities, setGridDensity, playlistsFilter, setPlaylistsFilter, playlistMenu, setMenu, pins,
 		createPlaylist, openEditor, m3uDesktop, importM3uPlaylist, tags, tagCounts, tagsFilter, setTagsFilter,
 		tracksOfTag, untaggedCount, moveTag, categoryMenu, setTagDialog, setCategoryDialog, rescan, clearRecent,
 		checkConflicts, theme, setTheme, settings, goToPicker, artistsByKey, listedArtists, artistsFilter,
@@ -37,6 +37,8 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 					smartPaths={smartPaths}
 					layout={layouts.playlists}
 					onLayoutChange={(layout) => setLayout("playlists", layout)}
+					density={densities.playlists}
+					onDensityChange={(density) => setGridDensity("playlists", density)}
 					filter={playlistsFilter}
 					onFilterChange={setPlaylistsFilter}
 					onOpen={(target) => showView({ kind: "playlist", id: target.id })}
@@ -56,6 +58,8 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 					counts={tagCounts}
 					layout={layouts.tags}
 					onLayoutChange={(layout) => setLayout("tags", layout)}
+					density={densities.tags}
+					onDensityChange={(density) => setGridDensity("tags", density)}
 					filter={tagsFilter}
 					onFilterChange={setTagsFilter}
 					onOpen={(target) => showView({ kind: "tag", id: target.id })}
@@ -124,6 +128,8 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 					noMatchText={t("collection.noMatchArtists")}
 					layout={layouts.artists}
 					onLayoutChange={(layout) => setLayout("artists", layout)}
+					density={densities.artists}
+					onDensityChange={(density) => setGridDensity("artists", density)}
 					filter={artistsFilter}
 					onFilterChange={setArtistsFilter}
 					onOpen={(group) => showView({ kind: "artist", id: group.key })}
@@ -150,6 +156,8 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 					noMatchText={t("collection.noMatchAlbums")}
 					layout={layouts.albums}
 					onLayoutChange={(layout) => setLayout("albums", layout)}
+					density={densities.albums}
+					onDensityChange={(density) => setGridDensity("albums", density)}
 					filter={albumsFilter}
 					onFilterChange={setAlbumsFilter}
 					onOpen={(group) => showView({ kind: "album", id: group.key })}

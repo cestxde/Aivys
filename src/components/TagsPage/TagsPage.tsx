@@ -5,7 +5,8 @@ import { groupTags, PINNED, sortTags } from "../../utils/tags";
 import { useTagSort } from "../../hooks/useTags";
 import { TagDot } from "../TagChip/TagChip";
 import { TagSortButton } from "../TagSortButton/TagSortButton";
-import { LayoutToggle, type PlaylistsLayout } from "../PlaylistsPage/PlaylistsPage";
+import { DensityToggle, LayoutToggle, type PlaylistsLayout } from "../PlaylistsPage/PlaylistsPage";
+import type { GridDensity } from "../../hooks/usePageLayouts";
 import { CardPlayButton, PinnedMark, PlayingMark } from "../CardPlayButton/CardPlayButton";
 import { pinnedFirst } from "../../hooks/usePins";
 import { t } from "../../i18n";
@@ -22,6 +23,8 @@ interface TagsPageProps {
     counts: Map<string, number>;
     layout: PlaylistsLayout;
     onLayoutChange: (layout: PlaylistsLayout) => void;
+    density: GridDensity;
+    onDensityChange: (density: GridDensity) => void;
     /** The page's filter, held by the app (on phones the top bar hosts it). */
     filter: string;
     onFilterChange: (value: string) => void;
@@ -75,7 +78,7 @@ const sectionAt = (x: number, y: number): string | null =>
  * each section's menu and the toolbar's "New category".
  */
 export const TagsPage = ({
-    tags, categories, counts, layout, onLayoutChange, filter, onFilterChange, onOpen, onPlay, untaggedCount, onOpenUntagged, onPlayUntagged, playingId, onOpenMenu, isPinned, onCreate,
+    tags, categories, counts, layout, onLayoutChange, density, onDensityChange, filter, onFilterChange, onOpen, onPlay, untaggedCount, onOpenUntagged, onPlayUntagged, playingId, onOpenMenu, isPinned, onCreate,
     onCreateCategory, onRenameCategory, onOpenCategoryMenu, onMoveTag,
 }: TagsPageProps) => {
     const [sort, setSort] = useTagSort();
@@ -217,7 +220,7 @@ export const TagsPage = ({
             || (group.category === null && draggedTag !== null));
 
     return (
-        <div className="tags-page" ref={scrollRef} onScroll={onPageScroll}>
+        <div className="tags-page" data-density={density} ref={scrollRef} onScroll={onPageScroll}>
             <div className="tags-toolbar">
                 <h1 className="tags-title">{t("nav.tags")}</h1>
                 <SearchInput
@@ -228,6 +231,7 @@ export const TagsPage = ({
                 />
                 <TagSortButton sort={sort} onChange={setSort} />
                 <LayoutToggle layout={layout} onChange={onLayoutChange} />
+                <DensityToggle density={density} onChange={onDensityChange} visible={layout === "grid"} />
                 <button
                     className="toolbar-button tags-create-category"
                     title={t("tags.newCategory")}

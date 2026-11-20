@@ -5,7 +5,8 @@ import { groupCovers } from "../../utils/groups";
 import { CoverMosaic } from "../PlaylistCover/PlaylistCover";
 import { CardPlayButton, PinnedMark, PlayingMark } from "../CardPlayButton/CardPlayButton";
 import { pinnedFirst } from "../../hooks/usePins";
-import { LayoutToggle, type PlaylistsLayout } from "../PlaylistsPage/PlaylistsPage";
+import { DensityToggle, LayoutToggle, type PlaylistsLayout } from "../PlaylistsPage/PlaylistsPage";
+import type { GridDensity } from "../../hooks/usePageLayouts";
 import { t } from "../../i18n";
 import { useRememberedScroll, useRememberedState, useStoredState } from "../../hooks/useRemembered";
 import { ContextMenu, type MenuEntry } from "../ContextMenu/ContextMenu";
@@ -54,6 +55,8 @@ interface CollectionPageProps {
     noMatchText: string;
     layout: PlaylistsLayout;
     onLayoutChange: (layout: PlaylistsLayout) => void;
+    density: GridDensity;
+    onDensityChange: (density: GridDensity) => void;
     /** The page's filter, held by the app (on phones the top bar hosts it). */
     filter: string;
     onFilterChange: (value: string) => void;
@@ -90,6 +93,8 @@ export const CollectionPage = ({
     noMatchText,
     layout,
     onLayoutChange,
+    density,
+    onDensityChange,
     filter,
     onFilterChange,
     onOpen,
@@ -219,7 +224,7 @@ export const CollectionPage = ({
     );
 
     return (
-        <div className="playlists-page" ref={scrollRef} onScroll={onPageScroll}>
+        <div className="playlists-page" data-density={density} ref={scrollRef} onScroll={onPageScroll}>
             <div className="playlists-toolbar">
                 <h1 className="playlists-title">{title}</h1>
                 <SearchInput
@@ -247,6 +252,7 @@ export const CollectionPage = ({
                     <ChevronDown size={14} />
                 </button>
                 <LayoutToggle layout={layout} onChange={onLayoutChange} />
+                <DensityToggle density={density} onChange={onDensityChange} visible={layout === "grid"} />
                 {onCreate && createLabel && (
                     <button type="button" className="toolbar-button play-button playlists-create" onClick={onCreate}>
                         <Plus size={14} /> {createLabel}

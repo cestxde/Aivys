@@ -1,4 +1,6 @@
 .playlists-page {
+    --card-min: 160px;
+    --pinned-min: 120px;
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -82,9 +84,19 @@
     opacity: 0.6;
 }
 
+.playlists-page[data-density="compact"] {
+    --card-min: 110px;
+    --pinned-min: 90px;
+}
+
+.playlists-page[data-density="large"] {
+    --card-min: 200px;
+    --pinned-min: 150px;
+}
+
 .playlists-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
     gap: 1.25rem 1rem;
 }
 
@@ -208,8 +220,26 @@
 /* Built-in playlists: a row of smaller cards above the user's playlists. */
 .pinned-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--pinned-min), 1fr));
     gap: 0.75rem;
+}
+
+.playlists-density {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text-h);
+    cursor: pointer;
+}
+
+.playlists-density:hover {
+    border-color: var(--accent);
 }
 
 .pinned-card {
@@ -249,8 +279,22 @@
         display: none;
     }
 
+    .playlists-page {
+        --card-min: 140px;
+        --pinned-min: 110px;
+    }
+
+    .playlists-page[data-density="compact"] {
+        --card-min: 100px;
+        --pinned-min: 85px;
+    }
+
+    .playlists-page[data-density="large"] {
+        --card-min: 180px;
+        --pinned-min: 140px;
+    }
+
     .playlists-grid {
-        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
         gap: 0.75rem 0.5rem;
     }
 

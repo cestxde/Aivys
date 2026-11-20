@@ -3,7 +3,7 @@ import { useAudioPlayer } from "./useAudioPlayer";
 import { useIsPhone } from "./useIsPhone";
 import { useBackLayer } from "./useBackLayer";
 import { androidStorage } from "../utils/androidStorage";
-import { usePageLayouts } from "./usePageLayouts";
+import { usePageLayouts, type GridDensity } from "./usePageLayouts";
 import { useRememberedState, useStoredState } from "./useRemembered";
 import { useTrackStats } from "./useTrackStats";
 import { asNativeAudio } from "../utils/nativeAudio";
@@ -95,7 +95,7 @@ export function useLibraryAppModel({
 	const [albumEditor, setAlbumEditor] = useState<import("../app/types").AlbumEditorState | null>(null);
 	const [undoablePaths, setUndoablePaths] = useState<string[] | null>(null);
 	const [panelTab, setPanelTab] = useState<"track" | "queue">("track");
-	const { layouts, setLayout } = usePageLayouts();
+	const { layouts, setLayout, densities, setGridDensity } = usePageLayouts();
 
 	const {
 		activePath, playTrack,
@@ -392,7 +392,12 @@ export function useLibraryAppModel({
 		|| listView.kind === "artists" || listView.kind === "albums" ? listView.kind : null;
 	const hasTrackList = !cardPage && listView.kind !== "settings" && listView.kind !== "stats" && listView.kind !== "incomplete";
 	const cardLayout = cardPage
-		? { value: layouts[cardPage], onChange: (layout: PlaylistsLayout) => setLayout(cardPage, layout) }
+		? {
+			value: layouts[cardPage],
+			onChange: (layout: PlaylistsLayout) => setLayout(cardPage, layout),
+			density: densities[cardPage],
+			onDensityChange: (density: GridDensity) => setGridDensity(cardPage, density),
+		}
 		: null;
 	const cardFilter = cardPage === "playlists" ? { query: playlistsFilter, placeholder: t("playlists.filter"), onChange: setPlaylistsFilter }
 		: cardPage === "tags" ? { query: tagsFilter, placeholder: t("tags.filter"), onChange: setTagsFilter }
@@ -430,7 +435,7 @@ export function useLibraryAppModel({
 		core: {
 			listView, settings, updateSettings, theme, setTheme, setDrawerOpen, catalog, viewGroup, list,
 			cardFilter, cardLayout, hasTrackList, goToPicker, showView, playingKey, drawerOpen,
-			files, trackStats, playlists, tracksByPath, layouts, setLayout,
+			files, trackStats, playlists, tracksByPath, layouts, setLayout, densities, setGridDensity,
 			playlistsFilter, setPlaylistsFilter, tagsFilter, setTagsFilter,
 			artistsFilter, setArtistsFilter, albumsFilter, setAlbumsFilter,
 			currentTag, renamingId, setRenamingId, settingCover, isPhone, activePath,

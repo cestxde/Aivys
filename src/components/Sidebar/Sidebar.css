@@ -213,7 +213,9 @@
     .playlists-title,
     .tags-title,
     .playlists-toolbar .playlists-layout,
+    .playlists-toolbar .playlists-density,
     .tags-toolbar .playlists-layout,
+    .tags-toolbar .playlists-density,
     .toolbar-section.center {
         display: none;
     }

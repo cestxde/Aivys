@@ -4,7 +4,7 @@ import type { MetadataEdit } from "../components/MetadataEditor/MetadataEditor";
 import type { PinnedPlaylist, PlaylistsLayout } from "../components/PlaylistsPage/PlaylistsPage";
 import type { M3uMissingGroup } from "../components/M3uImportDialog/M3uMissingDialog";
 import type { CoverKind } from "../hooks/useGroupCovers";
-import type { LayoutPage } from "../hooks/usePageLayouts";
+import type { GridDensity, LayoutPage } from "../hooks/usePageLayouts";
 import type { EqualizerApi } from "../hooks/useEqualizer";
 import type { SleepTimer } from "../hooks/useSleepTimer";
 import { usePins } from "../hooks/usePins";
@@ -32,7 +32,12 @@ type PinsStore = ReturnType<typeof usePins>;
 type ViewSortsStore = ReturnType<typeof useViewSorts>;
 
 export type CardFilter = { query: string; placeholder: string; onChange: (query: string) => void };
-export type CardLayout = { value: PlaylistsLayout; onChange: (layout: PlaylistsLayout) => void };
+export type CardLayout = {
+	value: PlaylistsLayout;
+	onChange: (layout: PlaylistsLayout) => void;
+	density: GridDensity;
+	onDensityChange: (density: GridDensity) => void;
+};
 
 export type MobileSearchProps = {
 	query: string;
@@ -90,6 +95,8 @@ export type LibraryAppShellProps = {
 	smartPaths: Map<string, string[]>;
 	layouts: Record<LayoutPage, PlaylistsLayout>;
 	setLayout: (page: LayoutPage, layout: PlaylistsLayout) => void;
+	densities: Record<LayoutPage, GridDensity>;
+	setGridDensity: (page: LayoutPage, density: GridDensity) => void;
 	playlistsFilter: string;
 	setPlaylistsFilter: (filter: string) => void;
 	playlistMenu: (target: Playlist) => MenuEntry[];

@@ -9,7 +9,8 @@ import { useBackLayer } from "../../hooks/useBackLayer";
 import { SearchInput } from "../SearchInput/SearchInput";
 import { ContextMenu, type MenuEntry } from "../ContextMenu/ContextMenu";
 import { FILTER_SCRIPTS } from "../../utils/scripts";
-import { LayoutToggle, type PlaylistsLayout } from "../PlaylistsPage/PlaylistsPage";
+import { DensityToggle, LayoutToggle, type PlaylistsLayout } from "../PlaylistsPage/PlaylistsPage";
+import type { GridDensity } from "../../hooks/usePageLayouts";
 import {
     loadSidebarNav,
     normalizeSidebarNav,
@@ -260,8 +261,13 @@ interface MobileHeaderProps {
     summary: string | null;
     /** The page's search (tracks) or filter (cards), opened from the bar. */
     search: MobileSearch | null;
-    /** Pages of cards: grid or list. */
-    layout: { value: PlaylistsLayout; onChange: (layout: PlaylistsLayout) => void } | null;
+    /** Pages of cards: grid or list, plus shared grid density. */
+    layout: {
+        value: PlaylistsLayout;
+        onChange: (layout: PlaylistsLayout) => void;
+        density: GridDensity;
+        onDensityChange: (density: GridDensity) => void;
+    } | null;
     /** Tracks selected: the bar says how many, with ways to let them go or take them all. */
     selection: { count: number; onClear: () => void; onSelectAll: (() => void) | null } | null;
 }
@@ -389,7 +395,16 @@ export const MobileHeader = ({ onOpenDrawer, title, summary, search, layout, sel
                             <Search size={20} />
                         </button>
                     )}
-                    {layout && <LayoutToggle layout={layout.value} onChange={layout.onChange} />}
+                    {layout && (
+                        <>
+                            <LayoutToggle layout={layout.value} onChange={layout.onChange} />
+                            <DensityToggle
+                                density={layout.density}
+                                onChange={layout.onDensityChange}
+                                visible={layout.value === "grid"}
+                            />
+                        </>
+                    )}
                 </>
             )}
             {scriptsAt && scriptEntries && (

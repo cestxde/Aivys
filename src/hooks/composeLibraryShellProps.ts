@@ -5,7 +5,7 @@ export type LibraryModelShellBundles = {
 	core: Pick<LibraryShellPropsFromModelArgs,
 		| "listView" | "settings" | "updateSettings" | "theme" | "setTheme" | "setDrawerOpen" | "catalog" | "viewGroup" | "list"
 		| "cardFilter" | "cardLayout" | "hasTrackList" | "goToPicker" | "showView" | "playingKey" | "drawerOpen"
-		| "files" | "trackStats" | "playlists" | "tracksByPath" | "layouts" | "setLayout"
+		| "files" | "trackStats" | "playlists" | "tracksByPath" | "layouts" | "setLayout" | "densities" | "setGridDensity"
 		| "playlistsFilter" | "setPlaylistsFilter" | "tagsFilter" | "setTagsFilter"
 		| "artistsFilter" | "setArtistsFilter" | "albumsFilter" | "setAlbumsFilter"
 		| "currentTag" | "renamingId" | "setRenamingId" | "settingCover" | "isPhone" | "activePath"

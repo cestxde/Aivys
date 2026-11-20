@@ -1,10 +1,19 @@
 .tags-page {
+    --card-min: 200px;
     display: flex;
     flex-direction: column;
     flex: 1;
     gap: 1rem;
     min-height: 0;
     overflow-y: auto;
+}
+
+.tags-page[data-density="compact"] {
+    --card-min: 140px;
+}
+
+.tags-page[data-density="large"] {
+    --card-min: 260px;
 }
 
 /* The page scrolls; its sections keep their full height. */
@@ -64,7 +73,7 @@
 
 .tags-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
     gap: 8px;
 }
 
@@ -294,8 +303,16 @@
         display: none;
     }
 
-    .tags-grid {
-        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    .tags-page {
+        --card-min: 140px;
+    }
+
+    .tags-page[data-density="compact"] {
+        --card-min: 110px;
+    }
+
+    .tags-page[data-density="large"] {
+        --card-min: 180px;
     }
 
     .tag-card {

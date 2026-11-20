@@ -50,6 +50,8 @@ export type LibraryShellPropsFromModelArgs = {
 	tracksByPath: Map<string, Track>;
 	layouts: ReturnType<typeof usePageLayouts>["layouts"];
 	setLayout: ReturnType<typeof usePageLayouts>["setLayout"];
+	densities: ReturnType<typeof usePageLayouts>["densities"];
+	setGridDensity: ReturnType<typeof usePageLayouts>["setGridDensity"];
 	playlistsFilter: string;
 	setPlaylistsFilter: (filter: string) => void;
 	playlistMenu: (target: import("../types").Playlist) => MenuEntry[];
@@ -223,6 +225,8 @@ export function libraryShellPropsFromModel(a: LibraryShellPropsFromModelArgs): L
 		smartPaths: a.list.smartPaths,
 		layouts: a.layouts,
 		setLayout: a.setLayout,
+		densities: a.densities,
+		setGridDensity: a.setGridDensity,
 		playlistsFilter: a.playlistsFilter,
 		setPlaylistsFilter: a.setPlaylistsFilter,
 		playlistMenu: a.playlistMenu,
