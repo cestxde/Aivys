@@ -1,0 +1,46 @@
+.scroll-to-top {
+	position: absolute;
+	right: max(0.75rem, var(--list-bleed, 0.75rem));
+	bottom: 1rem;
+	z-index: 6;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	/* Inverse of the page: white on dark, dark on light. */
+	background: var(--text-h);
+	color: var(--bg);
+	box-shadow: var(--shadow-dialog);
+	cursor: pointer;
+	opacity: 0;
+	transform: scale(0.88);
+	pointer-events: none;
+	transition: opacity 0.18s ease, transform 0.18s ease, filter 0.12s ease;
+}
+
+.scroll-to-top.is-visible {
+	opacity: 1;
+	transform: scale(1);
+	pointer-events: auto;
+}
+
+.scroll-to-top:hover {
+	filter: brightness(1.08);
+}
+
+.has-mini-player .scroll-to-top {
+	bottom: calc(0.75rem + var(--mini-player-space, 0px));
+}
+
+.track-list-region {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+}

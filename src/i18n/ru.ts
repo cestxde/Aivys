@@ -220,6 +220,7 @@ export const ru: Record<MessageKey, Message> = {
     "selection.favorite": "Избранное",
     "selection.removeFromPlaylist": "Убрать",
     "list.dragToReorder": "Перетащите, чтобы изменить порядок",
+    "list.scrollToTop": "Наверх",
     "player.noTrack": "Нет трека",
     "player.nowPlaying": "Сейчас играет",
     "sleep.title": "Таймер сна",

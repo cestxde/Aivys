@@ -207,6 +207,7 @@ export const en = {
     "selection.favorite": "Favorite",
     "selection.removeFromPlaylist": "Remove",
     "list.dragToReorder": "Drag to reorder",
+    "list.scrollToTop": "Back to top",
     "player.noTrack": "No track",
     "player.nowPlaying": "Now playing",
     "sleep.title": "Sleep timer",

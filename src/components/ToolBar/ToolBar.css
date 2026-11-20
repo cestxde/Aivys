@@ -1,9 +1,48 @@
 .toolbar {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 12px 0;
+    gap: calc(16px - 8px * var(--hc, 0));
+    padding: calc(12px * (1 - var(--hc, 0))) 0;
     width: 100%;
+}
+
+/* While the detail header collapses: hide sort and play/shuffle (they move up). */
+.detail-chrome .toolbar-section.left {
+    opacity: calc(1 - var(--hc, 0));
+    max-width: calc((1 - var(--hc, 0)) * 22rem);
+    overflow: hidden;
+    pointer-events: auto;
+}
+
+.detail-chrome .toolbar-section.right {
+    opacity: calc(1 - var(--hc, 0));
+    max-width: calc((1 - var(--hc, 0)) * 6rem);
+    overflow: hidden;
+    pointer-events: auto;
+}
+
+.detail-chrome.is-compact .toolbar-section.left,
+.detail-chrome.is-compact .toolbar-section.right {
+    pointer-events: none;
+}
+
+/* Desktop: collapsed toolbar is search-only and shorter. */
+.detail-chrome.is-compact .toolbar {
+    padding: 2px 0;
+    gap: 8px;
+}
+
+/* Phone: search lives in MobileHeader — collapse the empty toolbar away. */
+@media (max-width: 720px) {
+    .detail-chrome .toolbar {
+        max-height: calc(52px * (1 - var(--hc, 0)));
+        opacity: calc(1 - var(--hc, 0));
+        overflow: hidden;
+    }
+
+    .detail-chrome.is-compact .toolbar {
+        display: none;
+    }
 }
 
 .toolbar-section {

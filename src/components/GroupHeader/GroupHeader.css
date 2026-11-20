@@ -1,3 +1,7 @@
+.group-header-round .playlist-header-cover-wrap {
+    border-radius: 50%;
+}
+
 .group-header-round .playlist-header-cover {
     border-radius: 50%;
 }
@@ -7,6 +11,10 @@
 }
 
 .group-crumbs {
+    opacity: calc(1 - var(--hc, 0));
+    max-height: calc(1.5rem * (1 - var(--hc, 0)));
+    overflow: hidden;
+
     display: flex;
     flex-wrap: wrap;
     align-items: center;

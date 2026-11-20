@@ -1,7 +1,51 @@
+/* --header-collapse: 0 (expanded) … 1 (compact), set by LibraryTrackPane. */
+.detail-chrome {
+    --hc: var(--header-collapse, 0);
+    --header-cover: calc(120px - 72px * var(--hc));
+    display: flex;
+    flex-direction: column;
+    gap: calc(1rem - 0.75rem * var(--hc));
+    flex-shrink: 0;
+    min-width: 0;
+}
+
+.detail-chrome.no-collapse {
+    --hc: 0;
+    --header-cover: 120px;
+}
+
+.detail-header {
+    position: relative;
+    flex-shrink: 0;
+    min-width: 0;
+    /* Room for play/shuffle that slide into the header when compact. */
+    padding-right: calc(5.5rem * var(--hc, 0));
+}
+
+/* Play / shuffle rise into the header as sort + toolbar transport fade out. */
+.detail-header-transport {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    gap: 8px;
+    opacity: var(--hc, 0);
+    transform: translateY(calc((1 - var(--hc, 0)) * 6px));
+    pointer-events: none;
+}
+
+.detail-chrome.is-compact .detail-header-transport {
+    pointer-events: auto;
+}
+
+.detail-header-transport .toolbar-button {
+    box-shadow: var(--shadow-cover);
+}
+
 .playlist-header {
     display: flex;
     align-items: flex-end;
-    gap: 1.25rem;
+    gap: calc(1.25rem - 0.65rem * var(--hc, 0));
     flex-shrink: 0;
 }
 
@@ -13,7 +57,16 @@
 .playlist-header-cover-wrap {
     position: relative;
     flex-shrink: 0;
+    width: var(--header-cover, 120px);
+    height: var(--header-cover, 120px);
     line-height: 0;
+    overflow: hidden;
+}
+
+/* CoverArt / badges keep their intrinsic 120px size; scale to the wrap. */
+.playlist-header-cover-wrap > :not(.playlist-header-cover-loading) {
+    transform: scale(calc(var(--header-cover, 120px) / 120px));
+    transform-origin: top left;
 }
 
 .playlist-header-cover-loading {
@@ -44,7 +97,7 @@
 .playlist-info {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: calc(0.35rem * (1 - var(--hc, 0) * 0.7));
     min-width: 0;
     flex: 1;
 }
@@ -57,12 +110,14 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--text);
-    opacity: 0.7;
+    opacity: calc(0.7 * (1 - var(--hc, 0)));
+    max-height: calc(1.25rem * (1 - var(--hc, 0)));
+    overflow: hidden;
 }
 
 .playlist-name {
     margin: 0;
-    font-size: 1.6rem;
+    font-size: calc(1.6rem - 0.5rem * var(--hc, 0));
     font-weight: 700;
     color: var(--text-h);
     white-space: nowrap;
@@ -76,7 +131,7 @@
 
 .playlist-name-input {
     font: inherit;
-    font-size: 1.6rem;
+    font-size: calc(1.6rem - 0.5rem * var(--hc, 0));
     font-weight: 700;
     padding: 0 6px;
     margin-left: -7px;
@@ -91,14 +146,26 @@
 .playlist-summary {
     font-size: 0.85rem;
     color: var(--text);
-    opacity: 0.75;
+    opacity: calc(0.75 * (1 - var(--hc, 0)));
+    max-height: calc(1.35rem * (1 - var(--hc, 0)));
+    overflow: hidden;
 }
 
 .playlist-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 0.25rem;
+    margin-top: calc(0.25rem * (1 - var(--hc, 0)));
+    opacity: calc(1 - var(--hc, 0));
+    max-height: calc(6rem * (1 - var(--hc, 0)));
+    overflow: hidden;
+}
+
+.detail-chrome.is-compact .playlist-kind,
+.detail-chrome.is-compact .playlist-summary,
+.detail-chrome.is-compact .playlist-actions,
+.detail-chrome.is-compact .group-crumbs {
+    pointer-events: none;
 }
 
 .playlist-action {
@@ -131,8 +198,8 @@
     .playlist-header {
         display: grid;
         grid-template-columns: auto auto minmax(0, 1fr);
-        column-gap: 0.75rem;
-        row-gap: 0.25rem;
+        column-gap: calc(0.75rem - 0.25rem * var(--hc, 0));
+        row-gap: calc(0.25rem * (1 - var(--hc, 0)));
         align-items: center;
     }
 
@@ -172,15 +239,19 @@
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
-        font-size: 1.3rem;
+        font-size: calc(1.3rem - 0.2rem * var(--hc, 0));
         line-height: 1.25;
         white-space: normal;
         overflow-wrap: anywhere;
     }
 
+    .playlist-name-input {
+        font-size: calc(1.3rem - 0.2rem * var(--hc, 0));
+    }
+
     .playlist-actions {
         grid-column: 1 / -1;
         grid-row: 4;
-        margin-top: 0.5rem;
+        margin-top: calc(0.5rem * (1 - var(--hc, 0)));
     }
 }
