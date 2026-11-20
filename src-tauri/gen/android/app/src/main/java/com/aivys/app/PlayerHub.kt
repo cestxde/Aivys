@@ -2,7 +2,10 @@ package com.aivys.app
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -57,6 +60,26 @@ object PlayerHub {
   private var crossfadeRamp: Runnable? = null
   private var preloadPath: String? = null
 
+  /**
+   * Audio focus is held on PlayerHub (ExoPlayers use handleAudioFocus=false) so
+   * promoting exoNext after a gapless/crossfade swap does not drop focus.
+   * Another app taking audio always pauses us; transient loss resumes on GAIN.
+   */
+  private var audioManager: AudioManager? = null
+  private var focusRequest: AudioFocusRequest? = null
+  private var holdingFocus = false
+  /** Paused because we lost audio focus; resume on AUDIOFOCUS_GAIN. */
+  private var pausedByFocus = false
+
+  private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { change ->
+    when (change) {
+      AudioManager.AUDIOFOCUS_LOSS -> onAudioFocusLost(transient = false)
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> onAudioFocusLost(transient = true)
+      AudioManager.AUDIOFOCUS_GAIN -> onAudioFocusGained()
+    }
+  }
+
   /** Snapshot of the outgoing track while UI is handed to the next mid-crossfade. */
   private var presentedFromPath: String? = null
   private var presentedFromIndex = -1
@@ -86,24 +109,16 @@ object PlayerHub {
 
   /** Pause both legs while a crossfade is running; otherwise pause the current player. */
   fun pauseTransport() {
-    if (crossfadeStarted) {
-      exo?.playWhenReady = false
-      exoNext?.playWhenReady = false
-    } else {
-      (transportPlayer() ?: exo)?.playWhenReady = false
-    }
+    pausedByFocus = false
+    pausePlaybackLegs()
+    abandonAudioFocus()
   }
 
   /** Resume the audible leg(s); mid-crossfade both keep ramping. */
   fun playTransport() {
-    if (crossfadeStarted) {
-      exo?.playWhenReady = true
-      exoNext?.playWhenReady = true
-    } else {
-      val target = transportPlayer() ?: exo ?: return
-      if (target.playbackState == Player.STATE_ENDED) target.seekTo(0)
-      target.playWhenReady = true
-    }
+    if (!requestAudioFocus()) return
+    pausedByFocus = false
+    playPlaybackLegs()
   }
 
   fun seekTransport(seconds: Double) {
@@ -116,6 +131,87 @@ object PlayerHub {
     volume = level
     if (crossfadeStarted) return
     exo?.volume = level
+  }
+
+  private fun pausePlaybackLegs() {
+    if (crossfadeStarted) {
+      exo?.playWhenReady = false
+      exoNext?.playWhenReady = false
+    } else {
+      (transportPlayer() ?: exo)?.playWhenReady = false
+    }
+  }
+
+  private fun playPlaybackLegs() {
+    if (crossfadeStarted) {
+      exo?.playWhenReady = true
+      exoNext?.playWhenReady = true
+    } else {
+      val target = transportPlayer() ?: exo ?: return
+      if (target.playbackState == Player.STATE_ENDED) target.seekTo(0)
+      target.playWhenReady = true
+    }
+  }
+
+  private fun ensureAudioManager(): AudioManager? {
+    val context = appContext ?: return audioManager
+    return audioManager ?: (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).also {
+      audioManager = it
+    }
+  }
+
+  private fun requestAudioFocus(): Boolean {
+    val am = ensureAudioManager() ?: return true
+    if (holdingFocus) return true
+    val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val attrs = android.media.AudioAttributes.Builder()
+        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+        .build()
+      val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(attrs)
+        .setOnAudioFocusChangeListener(focusChangeListener, main)
+        .setWillPauseWhenDucked(true)
+        .build()
+      focusRequest = request
+      am.requestAudioFocus(request)
+    } else {
+      @Suppress("DEPRECATION")
+      am.requestAudioFocus(
+        focusChangeListener,
+        AudioManager.STREAM_MUSIC,
+        AudioManager.AUDIOFOCUS_GAIN,
+      )
+    }
+    holdingFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    return holdingFocus
+  }
+
+  private fun abandonAudioFocus() {
+    if (!holdingFocus && focusRequest == null) return
+    val am = audioManager ?: return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      focusRequest?.let { am.abandonAudioFocusRequest(it) }
+    } else {
+      @Suppress("DEPRECATION")
+      am.abandonAudioFocus(focusChangeListener)
+    }
+    focusRequest = null
+    holdingFocus = false
+  }
+
+  private fun onAudioFocusLost(transient: Boolean) {
+    pausedByFocus = transient
+    pausePlaybackLegs()
+    if (!transient) holdingFocus = false
+  }
+
+  private fun onAudioFocusGained() {
+    holdingFocus = true
+    if (pausedByFocus) {
+      pausedByFocus = false
+      playPlaybackLegs()
+    }
   }
 
   /**
@@ -342,12 +438,12 @@ object PlayerHub {
   fun togglePlay(context: Context): Boolean {
     if (!prepareSession(context)) return false
     startPlayback(context)
-    val player = player(context)
-    if (player.playWhenReady) {
-      player.playWhenReady = false
+    player(context)
+    val target = transportPlayer() ?: exo ?: return false
+    if (target.playWhenReady) {
+      pauseTransport()
     } else {
-      if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
-      player.playWhenReady = true
+      playTransport()
     }
     return true
   }
@@ -425,20 +521,25 @@ object PlayerHub {
 
   private val delayAdvance = Runnable { finishGaplessAdvance() }
 
+  /**
+   * Exo never owns audio focus (`handleAudioFocus = false`): focus is held on
+   * PlayerHub so promoting `exoNext` after a gapless/crossfade swap does not
+   * drop focus (partner was previously built with focus off).
+   */
   @OptIn(UnstableApi::class)
-  private fun buildPlayer(context: Context, withFocus: Boolean): ExoPlayer =
+  private fun buildPlayer(context: Context): ExoPlayer =
     ExoPlayer.Builder(context.applicationContext.also { appContext = it })
       .setAudioAttributes(
         AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-        withFocus,
+        /* handleAudioFocus= */ false,
       )
-      .setHandleAudioBecomingNoisy(withFocus)
+      .setHandleAudioBecomingNoisy(true)
       .setWakeMode(C.WAKE_MODE_LOCAL)
       .build()
 
   @OptIn(UnstableApi::class)
   fun player(context: Context): ExoPlayer =
-    exo ?: buildPlayer(context, withFocus = true).also {
+    exo ?: buildPlayer(context).also {
       exo = it
       it.addListener(events)
       it.volume = volume
@@ -451,7 +552,7 @@ object PlayerHub {
 
   @OptIn(UnstableApi::class)
   private fun nextPlayer(context: Context): ExoPlayer =
-    exoNext ?: buildPlayer(context, withFocus = false).also {
+    exoNext ?: buildPlayer(context).also {
       exoNext = it
       it.volume = 0f
     }
@@ -487,6 +588,13 @@ object PlayerHub {
       override fun isCommandAvailable(command: Int): Boolean =
         availableCommands.contains(command)
 
+      // Route through PlayerHub so notification / BT play requests audio focus.
+      override fun play() = playTransport()
+      override fun pause() = pauseTransport()
+      override fun setPlayWhenReady(playWhenReady: Boolean) {
+        if (playWhenReady) playTransport() else pauseTransport()
+      }
+
       override fun seekToNext() = skip(true)
       override fun seekToNextMediaItem() = skip(true)
       override fun seekToPrevious() = skip(false)
@@ -516,8 +624,10 @@ object PlayerHub {
       val left = sleepAt - SystemClock.elapsedRealtime()
       if (left <= 0) {
         sleepAt = 0L
+        pausedByFocus = false
         player.playWhenReady = false
         player.volume = volume
+        abandonAudioFocus()
         emit(JSONObject().put("type", "slept"))
         return
       }
@@ -540,7 +650,7 @@ object PlayerHub {
     main.removeCallbacks(sleeper)
     if (sleepAt != 0L) {
       sleepAt = 0L
-      exo?.volume = volume
+      if (!crossfadeStarted) exo?.volume = volume
     }
   }
 
@@ -553,6 +663,8 @@ object PlayerHub {
     exo?.let { position = it.currentPosition / 1000.0 }
     stopListen()
     saveState(true)
+    abandonAudioFocus()
+    pausedByFocus = false
     exo?.release()
     exo = null
     exoNext?.release()
@@ -648,7 +760,18 @@ object PlayerHub {
     metadata = entry.metadata
     player.volume = volume
     player.setMediaItem(item(entry.path), 0)
-    player.playWhenReady = play
+    if (play) {
+      if (!requestAudioFocus()) {
+        player.playWhenReady = false
+      } else {
+        pausedByFocus = false
+        player.playWhenReady = true
+      }
+    } else {
+      pausedByFocus = false
+      player.playWhenReady = false
+      abandonAudioFocus()
+    }
     player.prepare()
     clearNext()
   }
@@ -829,6 +952,8 @@ object PlayerHub {
     incoming.addListener(events)
     forwarding = null
     onSessionPlayerChanged?.invoke()
+    // Focus stays on PlayerHub across the swap; re-assert if still playing.
+    if (play) requestAudioFocus()
     queueIndex = next
     if (alreadyPresented) {
       // UI already shows this track; keep position / duration from presentIncoming.
@@ -893,7 +1018,10 @@ object PlayerHub {
     if (repeat == "one") {
       position = 0.0
       player.seekTo(0)
-      player.playWhenReady = true
+      if (requestAudioFocus()) {
+        pausedByFocus = false
+        player.playWhenReady = true
+      }
       return
     }
     if (here == queue.size - 1 && repeat == "none") {
