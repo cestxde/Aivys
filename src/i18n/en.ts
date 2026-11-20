@@ -535,6 +535,7 @@ export const en = {
     "collection.sortAdded": "Recently added",
     "collection.sortArtist": "Artist",
     "collection.sortYear": "Year",
+    "collection.sortType": "Type",
     "collection.reversed": "reversed",
     "collection.manyTracks": "Several tracks",
     "collection.oneTrack": "One track",

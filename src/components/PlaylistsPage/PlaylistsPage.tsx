@@ -1,11 +1,12 @@
-import type { ComponentType, CSSProperties } from "react";
-import { LayoutGrid, List, MoreVertical, Plus, Sparkles, Upload } from "lucide-react";
+import { useCallback, useState, type ComponentType, type CSSProperties } from "react";
+import { ArrowUpDown, Check, ChevronDown, LayoutGrid, List, MoreVertical, Plus, Sparkles, Upload } from "lucide-react";
 import type { Playlist, SystemView, Track } from "../../types";
 import { PlaylistCover } from "../PlaylistCover/PlaylistCover";
 import { CardPlayButton, PinnedMark, PlayingMark } from "../CardPlayButton/CardPlayButton";
 import { pinnedFirst } from "../../hooks/usePins";
-import { t } from "../../i18n";
-import { useRememberedScroll } from "../../hooks/useRemembered";
+import { compareText, t } from "../../i18n";
+import { useRememberedScroll, useStoredState } from "../../hooks/useRemembered";
+import { ContextMenu, type MenuEntry } from "../ContextMenu/ContextMenu";
 import { SearchInput } from "../SearchInput/SearchInput";
 import "./PlaylistsPage.css";
 
@@ -48,6 +49,44 @@ interface PlaylistsPageProps {
     /** Import a local M3U/M3U8 as a new manual playlist (desktop only). */
     onImport?: () => void;
 }
+
+interface SortChoice {
+    id: string;
+    reversed: boolean;
+}
+
+const isSortChoice = (value: unknown): value is SortChoice =>
+    !!value && typeof (value as SortChoice).id === "string" && typeof (value as SortChoice).reversed === "boolean";
+
+interface PlaylistSort {
+    id: string;
+    label: string;
+    compare: (a: Playlist, b: Playlist, tracksOf: (playlist: Playlist) => number) => number;
+}
+
+const byName = (a: Playlist, b: Playlist) => compareText(a.name, b.name);
+
+const playlistSorts = (): PlaylistSort[] => [
+    { id: "name", label: t("collection.sortName"), compare: (a, b) => byName(a, b) },
+    {
+        id: "tracks",
+        label: t("collection.sortTracks"),
+        compare: (a, b, tracksOf) => tracksOf(b) - tracksOf(a) || byName(a, b),
+    },
+    {
+        id: "type",
+        label: t("collection.sortType"),
+        compare: (a, b) => {
+            const rank = (playlist: Playlist) => (playlist.type === "smart" ? 0 : 1);
+            return rank(a) - rank(b) || byName(a, b);
+        },
+    },
+    {
+        id: "added",
+        label: t("collection.sortAdded"),
+        compare: (a, b) => b.createdAt - a.createdAt || byName(a, b),
+    },
+];
 
 const trackCount = (count: number) => t("common.tracks", { count });
 
@@ -122,14 +161,52 @@ export const PlaylistsPage = ({
     onCreateSmart,
     onImport,
 }: PlaylistsPageProps) => {
+    const sorts = playlistSorts();
+    const [sortChoice, setSortChoice] = useStoredState<SortChoice>(
+        "playlists.sort",
+        { id: sorts[0].id, reversed: false },
+        isSortChoice,
+    );
+    const [sortMenuAt, setSortMenuAt] = useState<{ x: number; y: number } | null>(null);
+    const closeSortMenu = useCallback(() => setSortMenuAt(null), []);
     const { ref: scrollRef, onScroll: onPageScroll } = useRememberedScroll("playlists");
+
+    const sort = sorts.find(option => option.id === sortChoice.id) ?? sorts[0];
     const query = filter.trim().toLowerCase();
     const matches = (name: string) => !query || name.toLowerCase().includes(query);
     const shownPinned = pinned.filter(item => matches(item.name));
+
+    // Smart playlists' members are evaluated by rules; until then they have none.
+    const memberPaths = (playlist: Playlist): string[] | null => playlist.type === "smart"
+        ? smartPaths.get(playlist.id) ?? null
+        : (playlist.items ?? []).map(item => item.path);
+    const tracksOf = (playlist: Playlist): number => memberPaths(playlist)?.length ?? 0;
+    const memberCovers = (playlist: Playlist): string[] =>
+        (memberPaths(playlist) ?? []).flatMap(path => tracksByPath.get(path)?.coverPath ?? []);
+    const describe = (playlist: Playlist): string => {
+        const paths = memberPaths(playlist);
+        return paths ? trackCount(paths.length) : "…";
+    };
+
     const shown = pinnedFirst(
-        playlists.filter(p => matches(p.name)).sort((a, b) => a.name.localeCompare(b.name)),
+        playlists
+            .filter(p => matches(p.name))
+            .sort((a, b) => (sortChoice.reversed ? -1 : 1) * sort.compare(a, b, tracksOf)),
         isPinned,
     );
+
+    const chooseSort = (id: string) =>
+        setSortChoice({ id, reversed: id === sortChoice.id ? !sortChoice.reversed : false });
+    const sortEntries: MenuEntry[] = [
+        { kind: "label", label: t("toolbar.sortBy") },
+        ...sorts.map((option): MenuEntry => ({
+            kind: "item",
+            label: option.label,
+            icon: option.id === sort.id ? <Check size={16} /> : undefined,
+            detail: option.id === sort.id && sortChoice.reversed ? t("collection.reversed") : undefined,
+            onSelect: () => chooseSort(option.id),
+        })),
+    ];
 
     const actions = (playlist: Playlist) => (
         <>
@@ -137,17 +214,6 @@ export const PlaylistsPage = ({
             {menuButton(playlist)}
         </>
     );
-
-    // Smart playlists' members are evaluated by rules; until then they have none.
-    const memberPaths = (playlist: Playlist): string[] | null => playlist.type === "smart"
-        ? smartPaths.get(playlist.id) ?? null
-        : (playlist.items ?? []).map(item => item.path);
-    const memberCovers = (playlist: Playlist): string[] =>
-        (memberPaths(playlist) ?? []).flatMap(path => tracksByPath.get(path)?.coverPath ?? []);
-    const describe = (playlist: Playlist): string => {
-        const paths = memberPaths(playlist);
-        return paths ? trackCount(paths.length) : "…";
-    };
 
     const menuButton = (playlist: Playlist) => (
         <button
@@ -214,13 +280,30 @@ export const PlaylistsPage = ({
     return (
         <div className="playlists-page" ref={scrollRef} onScroll={onPageScroll}>
             <div className="playlists-toolbar">
-                <h1 className="playlists-title">{t("nav.playlists")}</h1>
+                <h1 className="playlists-title">
+                    {t("nav.playlists")}
+                    <span className="playlists-title-count">{shown.length}</span>
+                </h1>
                 <SearchInput
                     className="playlists-filter"
                     placeholder={t("playlists.filter")}
                     value={filter}
                     onChange={onFilterChange}
                 />
+                <button
+                    className="sort-button"
+                    aria-haspopup="menu"
+                    title={t("toolbar.sortBy")}
+                    onPointerDown={(e) => sortMenuAt && e.stopPropagation()}
+                    onClick={(e) => {
+                        const box = e.currentTarget.getBoundingClientRect();
+                        setSortMenuAt(sortMenuAt ? null : { x: box.left, y: box.bottom + 4 });
+                    }}
+                >
+                    <ArrowUpDown size={15} />
+                    <span className="sort-button-label">{sort.label}</span>
+                    <ChevronDown size={14} />
+                </button>
                 <LayoutToggle layout={layout} onChange={onLayoutChange} />
                 <button className="toolbar-button shuffle-button playlists-create" onClick={onCreateSmart}>
                     <Sparkles size={14} /> {t("playlists.newSmart")}
@@ -233,11 +316,17 @@ export const PlaylistsPage = ({
                 <button className="toolbar-button play-button playlists-create" onClick={onCreate}>
                     <Plus size={14} /> {t("playlists.new")}
                 </button>
+                {sortMenuAt && <ContextMenu x={sortMenuAt.x} y={sortMenuAt.y} entries={sortEntries} onClose={closeSortMenu} />}
             </div>
 
             {pinnedSection}
 
-            {shownPinned.length > 0 && <div className="playlists-section-label">{t("playlists.yours")}</div>}
+            {shownPinned.length > 0 && (
+                <div className="playlists-section-label">
+                    {t("playlists.yours")}
+                    <span className="playlists-section-count">{shown.length}</span>
+                </div>
+            )}
 
             {shown.length === 0 ? (
                 <div className="playlists-empty">

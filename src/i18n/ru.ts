@@ -566,6 +566,7 @@ export const ru: Record<MessageKey, Message> = {
     "collection.sortAdded": "Недавно добавленные",
     "collection.sortArtist": "Исполнитель",
     "collection.sortYear": "Год",
+    "collection.sortType": "Тип",
     "collection.reversed": "в обратном порядке",
     "collection.manyTracks": "Несколько треков",
     "collection.oneTrack": "Один трек",
