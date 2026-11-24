@@ -17,12 +17,16 @@ export function useAppMenus(deps: AppMenuDeps) {
 
 	const goToEntries = createGoToEntries(deps);
 	const tagEntries = createTagEntries(deps);
-	const { exportMenuEntries, exportHeaderAction } = createExportMenus(deps.m3uDesktop, deps.exportTracksAsM3u);
+	const { exportMenuEntries, exportMenuSection } = createExportMenus(
+		deps.m3uDesktop,
+		deps.exportTracksAsM3u,
+		deps.exportTracksAsFolder,
+	);
 	const pinEntry = createPinEntry(deps);
 	const { trackMenu, selectionMenu, queueMenu } = createTrackMenus(deps, goToEntries, tagEntries);
 	const playlistMenu = createPlaylistMenu(deps, pinEntry);
-	const { groupMenu, coverEntries, pasteCover, applyCoverToTracks } = createGroupMenus(deps, tagEntries, exportMenuEntries, pinEntry);
-	const { categoryMenu, tagChipMenu, tagMenu } = createTagMenus(deps, pinEntry, exportMenuEntries);
+	const { groupMenu, coverEntries, pasteCover, applyCoverToTracks } = createGroupMenus(deps, tagEntries, exportMenuSection, pinEntry);
+	const { categoryMenu, tagChipMenu, tagMenu } = createTagMenus(deps, pinEntry, exportMenuSection);
 
 	return {
 		closeMenu,
@@ -35,7 +39,7 @@ export function useAppMenus(deps: AppMenuDeps) {
 		categoryMenu,
 		tagChipMenu,
 		tagMenu,
-		exportHeaderAction,
+		exportMenuEntries,
 		coverEntries,
 		pasteCover,
 		applyCoverToTracks,

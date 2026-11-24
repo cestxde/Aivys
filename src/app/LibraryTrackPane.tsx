@@ -22,8 +22,8 @@ import type { LibraryAppShellProps } from "./libraryShellProps";
 
 export function LibraryTrackPane(props: LibraryAppShellProps) {
 	const {
-		listView, currentTag, viewRows, goBack, setTagDialog, deleteTag, m3uDesktop, exportTracksAsM3u,
-		displayFiles, currentGroup, settingCover, exportHeaderAction, coverEntries, backTo, settings, showView,
+		listView, currentTag, viewRows, goBack, setTagDialog, deleteTag, m3uDesktop, exportMenuEntries,
+		displayFiles, currentGroup, settingCover, coverEntries, backTo, settings, showView,
 		playlist, missingCount, renamingId, setRenamingId, playlists, openEditor, pasteCover, applyCoverToTracks,
 		selectedRows, selectedTracks, trackStats, manualPlaylist, clearSelection, playFrom, viewKey, toggleFavorites,
 		removeRowsFromPlaylist, deleteSelected, selectAll, searchQuery, setSearchQuery, scriptMask, availableScripts,
@@ -58,9 +58,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						onBack={goBack}
 						onEdit={() => setTagDialog({ tag: currentTag })}
 						onDelete={() => deleteTag(currentTag)}
-						onExport={m3uDesktop
-							? () => void exportTracksAsM3u(displayFiles, currentTag.name, "relative")
-							: undefined}
+						exportEntries={m3uDesktop ? exportMenuEntries(displayFiles, currentTag.name) : undefined}
 					/>
 				)}
 
@@ -68,9 +66,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 					<UntaggedHeader
 						rows={viewRows}
 						onBack={goBack}
-						onExport={m3uDesktop
-							? () => void exportTracksAsM3u(displayFiles, t("tags.untagged"), "relative")
-							: undefined}
+						exportEntries={m3uDesktop ? exportMenuEntries(displayFiles, t("tags.untagged")) : undefined}
 					/>
 				)}
 
@@ -89,7 +85,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						rows={viewRows}
 						backTitle={t("group.allArtists")}
 						onBack={goBack}
-						actions={exportHeaderAction(displayFiles, currentGroup.name)}
+						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
 						coverActions={coverEntries("artist", currentGroup)}
 						loading={settingCover?.kind === "artist" && settingCover.key === currentGroup.key}
 					/>
@@ -116,8 +112,8 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 									seed: albumEditorSeedFromGroup(currentGroup),
 								}),
 							},
-							...exportHeaderAction(displayFiles, currentGroup.name),
 						]}
+						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
 						coverActions={coverEntries("album", currentGroup)}
 						loading={settingCover?.kind === "album" && settingCover.key === currentGroup.key}
 					/>
@@ -132,7 +128,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						crumbs={listView.id ? folderCrumbs(listView.id, lastSegment(settings.lastPath), showView).slice(0, -1) : undefined}
 						backTitle={t("group.parentFolder")}
 						onBack={listView.id || backTo ? goBack : undefined}
-						actions={exportHeaderAction(displayFiles, currentGroup.name)}
+						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
 					/>
 				)}
 
@@ -160,9 +156,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 								onBusy,
 							)
 							: undefined}
-						onExport={m3uDesktop
-							? () => void exportTracksAsM3u(displayFiles, playlist.name, "relative")
-							: undefined}
+						exportEntries={m3uDesktop ? exportMenuEntries(displayFiles, playlist.name) : undefined}
 					/>
 				)}
 

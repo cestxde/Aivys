@@ -17,7 +17,6 @@ import type {
 	ListRow, Playlist, PlayerSettings, RepeatMode, SmartRules, TagCategory, Track, UserTag, View,
 } from "../types";
 import type { TrackGroup } from "../utils/groups";
-import type { M3uPathMode } from "../utils/m3u";
 import type { ThemePreference } from "../utils/theme";
 import type { ListDisplay, SortSection, ViewSort } from "../utils/sort";
 import type { MessageKey } from "../i18n";
@@ -128,13 +127,12 @@ export type LibraryAppShellProps = {
 	setAlbumsFilter: (filter: string) => void;
 	currentTag: UserTag | null;
 	deleteTag: (target: UserTag) => Promise<void>;
-	exportTracksAsM3u: (tracks: Track[], name: string, mode: M3uPathMode) => Promise<void>;
 	goBack: () => void;
 	backTo: View | null;
 	currentGroup: TrackGroup | null;
 	currentSubfolders: TrackGroup[];
 	settingCover: { kind: CoverKind; key: string } | null;
-	exportHeaderAction: (tracks: Track[], name: string) => MenuEntry[];
+	exportMenuEntries: (tracks: Track[], name: string) => MenuEntry[];
 	coverEntries: (kind: CoverKind, group: TrackGroup) => MenuEntry[];
 	pasteCover: (use: (data: string) => void) => void;
 	applyCoverToTracks: (tracks: Track[], coverPath: string, onBusy?: (busy: boolean) => void) => Promise<void>;

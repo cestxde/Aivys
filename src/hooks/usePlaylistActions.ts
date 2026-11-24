@@ -5,6 +5,7 @@ import type { Playlist, SmartRules, Track, View } from "../types";
 import {
 	buildM3u8, fileStem, joinDirFile, m3uFileName, matchM3uTracks, parseM3u, type M3uPathMode,
 } from "../utils/m3u";
+import { planFolderExport } from "../utils/exportFolder";
 import { sanitizeFileName } from "../utils/fileName";
 import { clearDraft, smartDraftId } from "../utils/editorDrafts";
 import { notifyError, notifyInfo } from "../utils/notify";
@@ -193,6 +194,37 @@ export function usePlaylistActions({
 		}
 	};
 
+	/**
+	 * Copy `tracks` into a new subfolder of a user-picked directory, numbered
+	 * to keep order, with a relative M3U8 beside them.
+	 */
+	const exportTracksAsFolder = async (tracks: Track[], name: string) => {
+		if (tracks.length === 0) {
+			notifyInfo(t("export.empty"));
+			return;
+		}
+		try {
+			const parent = await open({
+				title: t("export.folderPick"),
+				directory: true,
+				multiple: false,
+				defaultPath: settingsLastPath || undefined,
+			});
+			if (typeof parent !== "string" || !parent) return;
+			const plan = planFolderExport(tracks, name);
+			const result = await invoke<{ path: string; copied: number }>("export_tracks_to_folder", {
+				parent,
+				folderName: plan.folderName,
+				files: plan.files,
+				playlistFileName: plan.playlistFileName,
+				playlistContents: plan.playlistContents,
+			});
+			notifyInfo(t("export.folderSaved", { count: result.copied }));
+		} catch (e) {
+			notifyError(t("error.exportFolder"), e);
+		}
+	};
+
 	return {
 		createPlaylist,
 		importM3uPlaylist,
@@ -206,5 +238,6 @@ export function usePlaylistActions({
 		playTracks,
 		playPlaylist,
 		exportTracksAsM3u,
+		exportTracksAsFolder,
 	};
 }

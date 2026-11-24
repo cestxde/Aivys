@@ -7,6 +7,7 @@ import { CoverMosaic } from "../PlaylistCover/PlaylistCover";
 import { CardPlayButton, PlayingMark } from "../CardPlayButton/CardPlayButton";
 import { CoverViewer } from "../CoverViewer/CoverViewer";
 import type { MenuEntry } from "../ContextMenu/ContextMenu";
+import { ExportMenuButton } from "../ExportMenuButton/ExportMenuButton";
 import { t } from "../../i18n";
 import "../PlaylistHeader/PlaylistHeader.css";
 import "./GroupHeader.css";
@@ -34,8 +35,10 @@ interface GroupHeaderProps {
     crumbs?: Crumb[];
     /** Albums and artists: buttons for their own cover (set, change, back to the tracks'). */
     coverActions?: MenuEntry[];
-    /** Extra header actions (e.g. export), shown with cover actions. */
+    /** Extra header actions (e.g. edit album), shown with cover actions. */
     actions?: MenuEntry[];
+    /** Export dropdown options (desktop); omitted when empty / on Android. */
+    exportEntries?: MenuEntry[];
     /** True while the group's own cover is being written (a spinner shows over it). */
     loading?: boolean;
 }
@@ -57,6 +60,7 @@ export const GroupHeader = ({
     crumbs,
     coverActions = [],
     actions = [],
+    exportEntries = [],
     loading = false,
 }: GroupHeaderProps) => {
     const [viewing, setViewing] = useState(false);
@@ -111,8 +115,9 @@ export const GroupHeader = ({
                 <h1 className="playlist-name" title={title}>{title}</h1>
                 <span className="playlist-summary">{summary}</span>
 
-                {(actions.length > 0 || coverActions.length > 0) && (
+                {(actions.length > 0 || coverActions.length > 0 || exportEntries.length > 0) && (
                     <div className="playlist-actions">
+                        <ExportMenuButton entries={exportEntries} disabled={rows.length === 0} />
                         {[...actions, ...coverActions].map((action, index) => action.kind === "item" && (
                             <button
                                 key={index}

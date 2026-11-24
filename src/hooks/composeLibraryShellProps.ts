@@ -13,8 +13,8 @@ export type LibraryModelShellBundles = {
 	playlists: Pick<LibraryShellPropsFromModelArgs,
 		| "playTracks" | "playPlaylist" | "playingIn" | "playlistMenu" | "pins" | "createPlaylist" | "openEditor"
 		| "m3uDesktop" | "importM3uPlaylist" | "tags" | "tracksOfTag" | "moveTag" | "categoryMenu"
-		| "setTagDialog" | "setCategoryDialog" | "deleteTag" | "exportTracksAsM3u" | "goBack" | "backTo"
-		| "exportHeaderAction" | "coverEntries" | "pasteCover" | "applyCoverToTracks" | "deletePlaylist"
+		| "setTagDialog" | "setCategoryDialog" | "deleteTag" | "goBack" | "backTo"
+		| "exportMenuEntries" | "coverEntries" | "pasteCover" | "applyCoverToTracks" | "deletePlaylist"
 		| "playFrom" | "addToPlaylist" | "createPlaylistWith" | "saveSmartPlaylist"
 	>;
 	listUi: Pick<LibraryShellPropsFromModelArgs,

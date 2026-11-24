@@ -18,7 +18,7 @@ import type { AppMenuDeps } from "./appMenuDeps";
 export function createGroupMenus(
 	deps: AppMenuDeps,
 	tagEntries: (tracks: Track[]) => MenuEntry[],
-	exportMenuEntries: (tracks: Track[], name: string) => MenuEntry[],
+	exportMenuSection: (tracks: Track[], name: string) => MenuEntry[],
 	pinEntry: (kind: import("../usePins").PinKind, key: string) => MenuEntry,
 ) {
 	const { groupCoverStore, setSettingCover, saveMetadata, showView, playTracks, setAddTo, setAlbumEditor } = deps;
@@ -128,7 +128,7 @@ export function createGroupMenus(
 			}]
 			: []),
 		...tagEntries(group.tracks),
-		...(deps.m3uDesktop ? [{ kind: "separator" as const }, ...exportMenuEntries(group.tracks, group.name)] : []),
+		...exportMenuSection(group.tracks, group.name),
 		...(open.kind === "artist" || open.kind === "album"
 			? [{ kind: "separator" as const }, pinEntry(open.kind, group.key), { kind: "separator" as const }, ...coverEntries(open.kind, group)]
 			: []),

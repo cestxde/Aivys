@@ -11,7 +11,7 @@ import type { AppMenuDeps } from "./appMenuDeps";
 export function createTagMenus(
 	deps: AppMenuDeps,
 	pinEntry: (kind: import("../usePins").PinKind, key: string) => MenuEntry,
-	exportMenuEntries: (tracks: Track[], name: string) => MenuEntry[],
+	exportMenuSection: (tracks: Track[], name: string) => MenuEntry[],
 ) {
 	const {
 		listView, files, trackStats, tags, showView, playTracks, setAddTo, setTagDialog, setCategoryDialog,
@@ -76,7 +76,7 @@ export function createTagMenus(
 				},
 			},
 			pinEntry("tag", target.id),
-			...(deps.m3uDesktop ? [{ kind: "separator" as const }, ...exportMenuEntries(tracks, target.name)] : []),
+			...exportMenuSection(tracks, target.name),
 			{ kind: "separator" },
 			{ kind: "item", label: t("common.edit"), icon: <Pencil size={16} />, onSelect: () => setTagDialog({ tag: target }) },
 			{ kind: "item", label: t("mergeTag.menu"), icon: <GitMerge size={16} />, disabled: tags.tags.length < 2, onSelect: () => setMergeTag(target) },

@@ -48,6 +48,7 @@ export interface AppMenuDeps {
 	playPlaylist: (target: Playlist) => void | Promise<void>;
 	tracksOf: (target: Playlist) => Promise<Track[]>;
 	exportTracksAsM3u: (tracks: Track[], name: string, mode: M3uPathMode) => Promise<void>;
+	exportTracksAsFolder: (tracks: Track[], name: string) => Promise<void>;
 	deletePlaylist: (target: Playlist) => Promise<void>;
 	deleteTracks: (tracks: Track[]) => Promise<void>;
 	deleteTag: (target: UserTag) => Promise<void>;

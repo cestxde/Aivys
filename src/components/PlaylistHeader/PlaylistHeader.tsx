@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { ArrowLeft, ClipboardPaste, Download, ImagePlus, Images, ListMusic, Pencil, Sparkles, Trash2, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, ClipboardPaste, ImagePlus, Images, ListMusic, Pencil, Sparkles, Trash2, SlidersHorizontal } from "lucide-react";
 import type { ListRow, Playlist } from "../../types";
 import { formatTotalDuration } from "../../utils/format";
 import { PlaylistCover } from "../PlaylistCover/PlaylistCover";
+import { ExportMenuButton } from "../ExportMenuButton/ExportMenuButton";
+import type { MenuEntry } from "../ContextMenu/ContextMenu";
 import { t } from "../../i18n";
 import { cropImage, pickFile } from "../../utils/image";
 import { cropToSquare } from "../../utils/coverCrop";
@@ -27,8 +29,8 @@ interface PlaylistHeaderProps {
     onPasteCover?: () => void;
     /** Write the playlist's cover into every track's tags; `onBusy` for the spinner. */
     onApplyCoverToTracks?: (onBusy: (busy: boolean) => void) => void | Promise<unknown>;
-    /** Export the playlist's tracks as M3U8 (relative paths). */
-    onExport?: () => void;
+    /** Export dropdown options (desktop). */
+    exportEntries?: MenuEntry[];
 }
 
 const COVER_SIZE = 120;
@@ -46,7 +48,7 @@ export const PlaylistHeader = ({
     onClearCover,
     onPasteCover,
     onApplyCoverToTracks,
-    onExport,
+    exportEntries = [],
 }: PlaylistHeaderProps) => {
     const [draft, setDraft] = useState<string | null>(startRenaming ? playlist.name : null);
     // True while the playlist's cover is being written (a spinner shows over it).
@@ -137,17 +139,9 @@ export const PlaylistHeader = ({
 
                 <span className="playlist-summary">{summary}</span>
 
-                {(editable || onExport) && (
+                {(editable || exportEntries.length > 0) && (
                     <div className="playlist-actions">
-                        {onExport && (
-                            <button
-                                className="playlist-action"
-                                disabled={rows.length === 0}
-                                onClick={onExport}
-                            >
-                                <Download size={14} /> {t("export.m3u")}
-                            </button>
-                        )}
+                        <ExportMenuButton entries={exportEntries} disabled={rows.length === 0} />
                         {editable && smart && (
                             <button className="playlist-action" onClick={onEditRules}>
                                 <SlidersHorizontal size={14} /> {t("playlist.editRules")}

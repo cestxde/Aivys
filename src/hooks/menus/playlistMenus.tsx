@@ -1,4 +1,4 @@
-import { Download, FolderOpen, ListPlus, Play, Trash2 } from "lucide-react";
+import { Download, FolderDown, FolderOpen, ListPlus, Play, Trash2 } from "lucide-react";
 import type { MenuEntry } from "../../components/ContextMenu/ContextMenu";
 import type { Playlist } from "../../types";
 import { t } from "../../i18n";
@@ -31,16 +31,29 @@ export function createPlaylistMenu(
 		...(m3uDesktop ? [
 			{ kind: "separator" } as const,
 			{
-				kind: "item" as const,
-				label: t("export.m3uRelative"),
+				kind: "submenu" as const,
+				label: t("export.menu"),
 				icon: <Download size={16} />,
-				onSelect: () => void tracksOf(target).then(tracks => deps.exportTracksAsM3u(tracks, target.name, "relative")),
-			},
-			{
-				kind: "item" as const,
-				label: t("export.m3uAbsolute"),
-				icon: <Download size={16} />,
-				onSelect: () => void tracksOf(target).then(tracks => deps.exportTracksAsM3u(tracks, target.name, "absolute")),
+				entries: [
+					{
+						kind: "item" as const,
+						label: t("export.m3uRelative"),
+						icon: <Download size={16} />,
+						onSelect: () => void tracksOf(target).then(tracks => deps.exportTracksAsM3u(tracks, target.name, "relative")),
+					},
+					{
+						kind: "item" as const,
+						label: t("export.m3uAbsolute"),
+						icon: <Download size={16} />,
+						onSelect: () => void tracksOf(target).then(tracks => deps.exportTracksAsM3u(tracks, target.name, "absolute")),
+					},
+					{
+						kind: "item" as const,
+						label: t("export.folder"),
+						icon: <FolderDown size={16} />,
+						onSelect: () => void tracksOf(target).then(tracks => deps.exportTracksAsFolder(tracks, target.name)),
+					},
+				],
 			},
 		] : []),
 		...(target.readOnly ? [] : [

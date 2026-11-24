@@ -75,11 +75,10 @@ export type LibraryShellPropsFromModelArgs = {
 	setAlbumsFilter: (filter: string) => void;
 	currentTag: UserTag | null;
 	deleteTag: (target: UserTag) => Promise<void>;
-	exportTracksAsM3u: (tracks: Track[], name: string, mode: import("../utils/m3u").M3uPathMode) => Promise<void>;
 	goBack: () => void;
 	backTo: View | null;
 	settingCover: { kind: CoverKind; key: string } | null;
-	exportHeaderAction: (tracks: Track[], name: string) => MenuEntry[];
+	exportMenuEntries: (tracks: Track[], name: string) => MenuEntry[];
 	coverEntries: ReturnType<typeof import("../hooks/useAppMenus").useAppMenus>["coverEntries"];
 	pasteCover: ReturnType<typeof import("../hooks/useAppMenus").useAppMenus>["pasteCover"];
 	applyCoverToTracks: ReturnType<typeof import("../hooks/useAppMenus").useAppMenus>["applyCoverToTracks"];
@@ -258,13 +257,12 @@ export function libraryShellPropsFromModel(a: LibraryShellPropsFromModelArgs): L
 		setAlbumsFilter: a.setAlbumsFilter,
 		currentTag: a.currentTag,
 		deleteTag: a.deleteTag,
-		exportTracksAsM3u: a.exportTracksAsM3u,
 		goBack: a.goBack,
 		backTo: a.backTo,
 		currentGroup: a.viewGroup.currentGroup,
 		currentSubfolders: a.viewGroup.currentSubfolders,
 		settingCover: a.settingCover,
-		exportHeaderAction: a.exportHeaderAction,
+		exportMenuEntries: a.exportMenuEntries,
 		coverEntries: a.coverEntries,
 		pasteCover: a.pasteCover,
 		applyCoverToTracks: a.applyCoverToTracks,

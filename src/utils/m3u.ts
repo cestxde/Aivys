@@ -29,6 +29,22 @@ export const buildM3u8 = (tracks: Track[], mode: M3uPathMode): string => {
 export const m3uFileName = (name: string): string =>
     `${sanitizeFileName(name) || "playlist"}.m3u8`;
 
+/**
+ * M3U8 that lists files already sitting next to the playlist (basenames only),
+ * for a folder export.
+ */
+export const buildFolderM3u8 = (
+    entries: { duration: number; title: string; fileName: string }[],
+): string => {
+    const lines = ["#EXTM3U"];
+    for (const entry of entries) {
+        const duration = Number.isFinite(entry.duration) ? Math.max(0, Math.round(entry.duration)) : -1;
+        lines.push(`#EXTINF:${duration},${entry.title}`);
+        lines.push(entry.fileName);
+    }
+    return lines.join("\n") + "\n";
+};
+
 /** Join a directory and a file name for the dialog's `defaultPath`. */
 export const joinDirFile = (dir: string, file: string): string => {
     const sep = dir.includes("\\") && !dir.includes("/") ? "\\" : "/";

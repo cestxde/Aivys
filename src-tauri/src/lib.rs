@@ -22,7 +22,10 @@ mod text;
 mod track;
 mod tray;
 
-use library::{cached_tracks, list_folders, read_text_file, scan_directory, validate_directory, write_text_file};
+use library::{
+    cached_tracks, export_tracks_to_folder, list_folders, read_text_file, scan_directory,
+    validate_directory, write_text_file,
+};
 use library_watch::stop_watching_library;
 use store::commands::*;
 use media_controls::set_media_state;
@@ -104,6 +107,7 @@ pub fn run() {
             list_folders,
             write_text_file,
             read_text_file,
+            export_tracks_to_folder,
             show_main_window,
             set_taskbar_state,
             set_media_state,

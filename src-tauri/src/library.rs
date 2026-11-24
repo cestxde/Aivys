@@ -417,6 +417,86 @@ pub(crate) fn write_text_file(path: String, contents: String) -> Result<(), Stri
     std::fs::write(path, contents).map_err(|err| err.to_string())
 }
 
+/// One audio file to copy into an export folder (`file_name` is the basename only).
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ExportTrackFile {
+    pub source: String,
+    pub file_name: String,
+}
+
+/// Result of [`export_tracks_to_folder`].
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ExportFolderResult {
+    pub path: String,
+    pub copied: u32,
+}
+
+/// Create `parent/folder_name` (or `folder_name (2)` … if taken), copy each track
+/// into it, and optionally write a UTF-8 playlist file beside them.
+#[tauri::command]
+pub(crate) fn export_tracks_to_folder(
+    parent: String,
+    folder_name: String,
+    files: Vec<ExportTrackFile>,
+    playlist_file_name: Option<String>,
+    playlist_contents: Option<String>,
+) -> Result<ExportFolderResult, String> {
+    let parent = std::path::Path::new(&parent);
+    if !parent.is_dir() {
+        return Err("destination is not a folder".into());
+    }
+    let name = folder_name.trim();
+    if name.is_empty() {
+        return Err("folder name is empty".into());
+    }
+
+    let mut dest = parent.join(name);
+    if dest.exists() {
+        let mut n = 2u32;
+        loop {
+            let candidate = parent.join(format!("{name} ({n})"));
+            if !candidate.exists() {
+                dest = candidate;
+                break;
+            }
+            n = n.saturating_add(1);
+            if n > 10_000 {
+                return Err("could not find a free folder name".into());
+            }
+        }
+    }
+    std::fs::create_dir_all(&dest).map_err(|err| err.to_string())?;
+
+    let mut copied = 0u32;
+    for file in &files {
+        let from = std::path::Path::new(&file.source);
+        if !from.is_file() {
+            return Err(format!("missing file: {}", file.source));
+        }
+        // Reject path separators in the basename so copies stay inside `dest`.
+        let base = std::path::Path::new(&file.file_name)
+            .file_name()
+            .ok_or_else(|| format!("bad file name: {}", file.file_name))?;
+        let to = dest.join(base);
+        std::fs::copy(from, &to).map_err(|err| format!("{}: {err}", file.source))?;
+        copied += 1;
+    }
+
+    if let (Some(name), Some(contents)) = (playlist_file_name.as_ref(), playlist_contents.as_ref()) {
+        let base = std::path::Path::new(name)
+            .file_name()
+            .ok_or_else(|| format!("bad playlist file name: {name}"))?;
+        std::fs::write(dest.join(base), contents).map_err(|err| err.to_string())?;
+    }
+
+    Ok(ExportFolderResult {
+        path: dest.to_string_lossy().into_owned(),
+        copied,
+    })
+}
+
 /// Read a UTF-8 text file (M3U import and similar).
 #[tauri::command]
 pub(crate) fn read_text_file(path: String) -> Result<String, String> {
