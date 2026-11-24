@@ -10,7 +10,8 @@
 //! (ID3v2, Vorbis comments, MP4 ilst) split into lofty's generic view and
 //! merged back, so frames the generic view cannot represent are kept.
 
-use lofty::config::{ParseOptions, WriteOptions};
+use crate::track::tag_parse_attempts;
+use lofty::config::WriteOptions;
 use lofty::file::{AudioFile, FileType, TaggedFileExt};
 use lofty::flac::FlacFile;
 use lofty::id3::v2::{ExtendedTextFrame, Frame, FrameId, Id3v2Version};
@@ -151,14 +152,44 @@ fn save(audio: &impl AudioFile, file: &mut File, options: WriteOptions) -> Resul
     audio.save_to(file, options).map_err(error)
 }
 
+/// Read an audio container, skipping the last [`tag_parse_attempts`] step
+/// (`read_tags(false)`): a write path still needs a tag shell to merge into.
+fn read_audio<A: AudioFile>(file: &mut File) -> Result<A, String> {
+    let mut last = None;
+    // First three: full → no cover → relaxed + no cover.
+    for opts in tag_parse_attempts().into_iter().take(3) {
+        file.seek(SeekFrom::Start(0)).map_err(error)?;
+        match A::read_from(file, opts) {
+            Ok(audio) => return Ok(audio),
+            Err(err) => last = Some(err),
+        }
+    }
+    Err(error(last.expect("tag_parse_attempts is non-empty")))
+}
+
+/// Same cascade for formats that go through the generic tagged-file view.
+fn read_tagged(file: &mut File) -> Result<lofty::file::TaggedFile, String> {
+    let mut last: Option<String> = None;
+    for opts in tag_parse_attempts().into_iter().take(3) {
+        file.seek(SeekFrom::Start(0)).map_err(error)?;
+        match Probe::new(&mut *file).options(opts).guess_file_type() {
+            Ok(probe) => match probe.read() {
+                Ok(tagged) => return Ok(tagged),
+                Err(err) => last = Some(err.to_string()),
+            },
+            Err(err) => last = Some(err.to_string()),
+        }
+    }
+    Err(last.unwrap_or_else(|| "unreadable tags".into()))
+}
+
 /// Write the edit into `target`, an audio file of `file_type`.
 fn write_tags(target: &Path, file_type: FileType, edit: &MetadataEdit, cover: &CoverChange) -> Result<(), String> {
     let mut file = OpenOptions::new().read(true).write(true).open(target).map_err(error)?;
-    let parse = ParseOptions::new();
     let mut options = WriteOptions::default();
     match file_type {
         FileType::Mpeg => {
-            let mut audio = MpegFile::read_from(&mut file, parse).map_err(error)?;
+            let mut audio = read_audio::<MpegFile>(&mut file)?;
             let mut tag = audio.remove_id3v2().unwrap_or_default();
             // Files tagged for older players stay readable by them.
             if tag.original_version() == Id3v2Version::V3 {
@@ -197,7 +228,7 @@ fn write_tags(target: &Path, file_type: FileType, edit: &MetadataEdit, cover: &C
             save(&audio, &mut file, options)
         }
         FileType::Flac => {
-            let mut audio = FlacFile::read_from(&mut file, parse).map_err(error)?;
+            let mut audio = read_audio::<FlacFile>(&mut file)?;
             // FLAC keeps pictures beside the tag; a new cover replaces them too.
             if cover.is_some() {
                 while !audio.pictures().is_empty() {
@@ -209,32 +240,32 @@ fn write_tags(target: &Path, file_type: FileType, edit: &MetadataEdit, cover: &C
             save(&audio, &mut file, options)
         }
         FileType::Mp4 => {
-            let mut audio = Mp4File::read_from(&mut file, parse).map_err(error)?;
+            let mut audio = read_audio::<Mp4File>(&mut file)?;
             let tag = audio.remove_ilst().unwrap_or_default();
             audio.set_ilst(edited(tag, edit, cover));
             save(&audio, &mut file, options)
         }
         FileType::Vorbis => {
-            let mut audio = VorbisFile::read_from(&mut file, parse).map_err(error)?;
+            let mut audio = read_audio::<VorbisFile>(&mut file)?;
             let tag = audio.remove_vorbis_comments();
             audio.set_vorbis_comments(edited(tag, edit, cover));
             save(&audio, &mut file, options)
         }
         FileType::Opus => {
-            let mut audio = OpusFile::read_from(&mut file, parse).map_err(error)?;
+            let mut audio = read_audio::<OpusFile>(&mut file)?;
             let tag = audio.remove_vorbis_comments();
             audio.set_vorbis_comments(edited(tag, edit, cover));
             save(&audio, &mut file, options)
         }
         FileType::Speex => {
-            let mut audio = SpeexFile::read_from(&mut file, parse).map_err(error)?;
+            let mut audio = read_audio::<SpeexFile>(&mut file)?;
             let tag = audio.remove_vorbis_comments();
             audio.set_vorbis_comments(edited(tag, edit, cover));
             save(&audio, &mut file, options)
         }
         // The rest through the generic view of the file's main tag.
         _ => {
-            let mut tagged = lofty::read_from(&mut file).map_err(error)?;
+            let mut tagged = read_tagged(&mut file)?;
             if tagged.primary_tag().is_none() {
                 tagged.insert_tag(Tag::new(tagged.primary_tag_type()));
             }

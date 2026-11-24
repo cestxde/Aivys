@@ -1,7 +1,8 @@
 use crate::artists::{display_line, Splitter};
 use crate::cover::extract_cover;
 use crate::text::{repair_mojibake, repair_opt};
-use lofty::file::{AudioFile as LoftyAudioFile, FileType, TaggedFileExt};
+use lofty::config::{ParseOptions, ParsingMode};
+use lofty::file::{AudioFile as LoftyAudioFile, FileType, TaggedFile, TaggedFileExt};
 use lofty::probe::Probe;
 use lofty::tag::{Accessor, ItemKey};
 use serde::Serialize;
@@ -83,8 +84,48 @@ pub(crate) fn read_modified(path: &Path) -> u64 {
         .unwrap_or(0)
 }
 
+/// Parse attempts from strictest (full tags + art) to bare audio properties.
+/// Broken ID3 (bad APIC UTF-16, junk frames, etc.) must not drop the whole file.
+pub(crate) fn tag_parse_attempts() -> [ParseOptions; 4] {
+    [
+        ParseOptions::new(),
+        // Jessica.mp3-style: APIC description has a lone UTF-16 surrogate.
+        ParseOptions::new().read_cover_art(false),
+        ParseOptions::new()
+            .parsing_mode(ParsingMode::Relaxed)
+            .read_cover_art(false),
+        // Last resort: duration/bitrate only; UI falls back to the file name.
+        ParseOptions::new().read_tags(false),
+    ]
+}
+
+/// Open and parse; walk [`tag_parse_attempts`] until one succeeds.
+fn probe_track(path: &Path) -> Option<TaggedFile> {
+    let attempts = tag_parse_attempts();
+    let last = attempts.len() - 1;
+    for (i, opts) in attempts.into_iter().enumerate() {
+        match Probe::open(path).ok()?.options(opts).read() {
+            Ok(file) => {
+                if i > 0 {
+                    log::warn!(
+                        "tags damaged, indexed with fallback #{i}: {}",
+                        path.display()
+                    );
+                }
+                return Some(file);
+            }
+            Err(err) => {
+                if i == last {
+                    log::warn!("unreadable audio, skipped: {} ({err})", path.display());
+                }
+            }
+        }
+    }
+    None
+}
+
 pub(crate) fn read_track(path: &Path, covers_dir: &Path, date_created: u64, splitter: &Splitter) -> Option<Track> {
-    let probed = Probe::open(path).ok()?.read().ok()?;
+    let probed = probe_track(path)?;
 
     let duration = probed.properties().duration().as_secs() as u32;
     let bitrate = probed.properties().audio_bitrate();
