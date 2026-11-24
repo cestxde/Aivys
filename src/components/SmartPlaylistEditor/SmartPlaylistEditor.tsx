@@ -35,16 +35,30 @@ const FIELDS: FieldDef[] = [
     { id: "addedAt", label: "smart.field.addedAt", type: "date" },
     { id: "lastPlayedAt", label: "smart.field.lastPlayedAt", type: "date" },
     { id: "favorite", label: "smart.field.favorite", type: "boolean" },
+    { id: "hasCover", label: "smart.field.hasCover", type: "boolean" },
+    { id: "hasTag", label: "smart.field.hasTag", type: "boolean" },
     { id: "format", label: "smart.field.format", type: "text" },
     { id: "tag", label: "smart.field.tag", type: "tag" },
     { id: "tagCategory", label: "smart.field.tagCategory", type: "category" },
 ];
 
+/** Ops that only care whether the field is present; the value control is hidden. */
+const VALUELESS_OPS = new Set(["isSet", "isEmpty"]);
+
+/**
+ * Always populated on indexed tracks (or collapsed to 0): offering isSet/isEmpty
+ * would only confuse — use eq 0 / lastPlayedAt for "never played".
+ */
+const NO_PRESENCE_OPS = new Set(["duration", "addedAt", "playCount"]);
+
 const OPS: Record<FieldType, { id: string; label: MessageKey }[]> = {
     text: [
         { id: "contains", label: "smart.op.contains" },
+        { id: "notContains", label: "smart.op.notContains" },
         { id: "eq", label: "smart.op.is" },
         { id: "neq", label: "smart.op.isNot" },
+        { id: "isSet", label: "smart.op.isSet" },
+        { id: "isEmpty", label: "smart.op.isEmpty" },
     ],
     number: [
         { id: "gte", label: "smart.op.atLeast" },
@@ -53,10 +67,14 @@ const OPS: Record<FieldType, { id: string; label: MessageKey }[]> = {
         { id: "neq", label: "smart.op.isNot" },
         { id: "gt", label: "smart.op.moreThan" },
         { id: "lt", label: "smart.op.lessThan" },
+        { id: "isSet", label: "smart.op.isSet" },
+        { id: "isEmpty", label: "smart.op.isEmpty" },
     ],
     date: [
         { id: "gte", label: "smart.op.onOrAfter" },
         { id: "lt", label: "smart.op.before" },
+        { id: "isSet", label: "smart.op.isSet" },
+        { id: "isEmpty", label: "smart.op.isEmpty" },
     ],
     boolean: [{ id: "eq", label: "smart.op.is" }],
     tag: [
@@ -83,6 +101,12 @@ const SORT_FIELDS: { id: string; label: MessageKey }[] = [
 ];
 
 const fieldDef = (id: string): FieldDef => FIELDS.find(f => f.id === id) ?? FIELDS[0];
+
+const opsFor = (fieldId: string): { id: string; label: MessageKey }[] => {
+    const ops = OPS[fieldDef(fieldId).type];
+    if (!NO_PRESENCE_OPS.has(fieldId)) return ops;
+    return ops.filter(op => !VALUELESS_OPS.has(op.id));
+};
 
 const defaultValue = (type: FieldType, tags: { id: string }[], categories: { id: string }[]): Condition["value"] => {
     switch (type) {
@@ -211,10 +235,11 @@ export const SmartPlaylistEditor = ({
 
     const changeField = (index: number, fieldId: string) => {
         const type = fieldDef(fieldId).type;
-        updateCondition(index, { field: fieldId, op: OPS[type][0].id, value: defaultValue(type, tags, categories) });
+        updateCondition(index, { field: fieldId, op: opsFor(fieldId)[0].id, value: defaultValue(type, tags, categories) });
     };
 
     const renderValue = (condition: Condition, index: number) => {
+        if (VALUELESS_OPS.has(condition.op)) return null;
         const type = fieldDef(condition.field).type;
         switch (type) {
             case "number":
@@ -325,7 +350,7 @@ export const SmartPlaylistEditor = ({
                                 value={condition.op}
                                 onChange={(e) => updateCondition(index, { op: e.target.value })}
                             >
-                                {OPS[fieldDef(condition.field).type].map(op => (
+                                {opsFor(condition.field).map(op => (
                                     <option key={op.id} value={op.id}>{t(op.label)}</option>
                                 ))}
                             </select>

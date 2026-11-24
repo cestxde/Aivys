@@ -558,6 +558,8 @@ Fixed vocabulary so rules can later be translated to queries over the index.
 | `playCount`  | number  | derived from events |
 | `lastPlayedAt` | number | derived from events |
 | `favorite`   | boolean | derived from events |
+| `hasCover`   | boolean | track has extracted/embedded cover art (`cover_path`) |
+| `hasTag`     | boolean | track has any non-deleted user tag |
 | `tag`        | string  | user tag id or name (derived assignment) |
 | `tagCategory`| string  | id or name of a tag category (§8.3): `eq` matches a track with any tag of it, `neq` one with none |
 
@@ -568,6 +570,9 @@ Fixed vocabulary so rules can later be translated to queries over the index.
 | `eq`       | string/number/boolean | equals |
 | `neq`      | same | not equals |
 | `contains` | string | substring / any-of (for list-valued fields like artists/genres) |
+| `notContains` | string | no element / the field does not contain the substring |
+| `isSet`    | string/number | field is present (non-empty text, non-null number, or list has entries); `value` ignored. Not offered for always-set fields (`duration`, `addedAt`, `playCount`). For `rating`, checks the raw rating (unrated ≠ 0). |
+| `isEmpty`  | string/number | field is missing / empty; `value` ignored (same field limits as `isSet`) |
 | `in`       | string/number | value in array (`value` is an array) |
 | `gt`,`gte`,`lt`,`lte` | number | comparisons |
 

@@ -24,7 +24,12 @@ pub(crate) fn register_functions(conn: &Connection) -> rusqlite::Result<()> {
 /// `track_state` (LEFT JOINed: tracks without events have no row).
 enum Field {
     Text(&'static str),
-    Number(&'static str),
+    /// `cmp` is used for comparisons; `presence` (when set) for `isSet`/`isEmpty`
+    /// so IFNULL wrappers do not make "unrated" look like rating 0.
+    Number {
+        cmp: &'static str,
+        presence: Option<&'static str>,
+    },
     Bool(&'static str),
     /// Multi-value field stored in a side table (`track_id`, `position`, `name`).
     List(&'static str),
@@ -38,13 +43,31 @@ fn field(name: &str) -> Option<Field> {
         "album" => Field::Text("t.album"),
         "albumArtist" => Field::Text("t.album_artist"),
         "format" => Field::Text("t.format"),
-        "year" => Field::Number("t.year"),
-        "duration" => Field::Number("t.duration"),
-        "addedAt" => Field::Number("t.added_at"),
-        "rating" => Field::Number("IFNULL(s.rating, 0)"),
-        "playCount" => Field::Number("IFNULL(s.play_count, 0)"),
-        "lastPlayedAt" => Field::Number("s.last_played_at"),
+        "year" => Field::Number { cmp: "t.year", presence: Some("t.year") },
+        // Always present on indexed tracks — no meaningful isSet/isEmpty.
+        "duration" => Field::Number { cmp: "t.duration", presence: None },
+        "addedAt" => Field::Number { cmp: "t.added_at", presence: None },
+        "rating" => Field::Number {
+            cmp: "IFNULL(s.rating, 0)",
+            presence: Some("s.rating"),
+        },
+        // play_count is 0 when unknown; use `eq 0` / lastPlayedAt isEmpty instead.
+        "playCount" => Field::Number {
+            cmp: "IFNULL(s.play_count, 0)",
+            presence: None,
+        },
+        "lastPlayedAt" => Field::Number {
+            cmp: "s.last_played_at",
+            presence: Some("s.last_played_at"),
+        },
         "favorite" => Field::Bool("IFNULL(s.favorite, 0)"),
+        // Embedded/extracted cover cached on the track row.
+        "hasCover" => Field::Bool("(t.cover_path IS NOT NULL AND t.cover_path <> '')"),
+        // Any non-deleted user tag on the track.
+        "hasTag" => Field::Bool(
+            "(EXISTS (SELECT 1 FROM track_tags tt JOIN user_tags u ON u.id = tt.tag_id AND u.deleted = 0 \
+              WHERE tt.rel_path = t.rel_path))",
+        ),
         "artist" => Field::List("track_artists"),
         "genre" => Field::List("track_genres"),
         "tag" => Field::Tag,
@@ -76,6 +99,13 @@ fn text_condition(expr: &str, op: &str, value: &Value, params: &mut Vec<SqlValue
             params.push(folded(value)?);
             Some(format!("instr(fold({expr}), ?) > 0"))
         }
+        "notContains" => {
+            params.push(folded(value)?);
+            // Missing text does not contain the needle.
+            Some(format!("instr(IFNULL(fold({expr}), ''), ?) = 0"))
+        }
+        "isSet" => Some(format!("({expr} IS NOT NULL AND trim({expr}) <> '')")),
+        "isEmpty" => Some(format!("({expr} IS NULL OR trim({expr}) = '')")),
         "in" => {
             let items = value.as_array()?;
             for item in items {
@@ -87,8 +117,19 @@ fn text_condition(expr: &str, op: &str, value: &Value, params: &mut Vec<SqlValue
     }
 }
 
-fn number_condition(expr: &str, op: &str, value: &Value, params: &mut Vec<SqlValue>) -> Option<String> {
+fn number_condition(
+    cmp: &str,
+    presence: Option<&str>,
+    op: &str,
+    value: &Value,
+    params: &mut Vec<SqlValue>,
+) -> Option<String> {
     let number = |value: &Value| value.as_f64().map(SqlValue::Real);
+    match op {
+        "isSet" => return Some(format!("{} IS NOT NULL", presence?)),
+        "isEmpty" => return Some(format!("{} IS NULL", presence?)),
+        _ => {}
+    }
     let sql_op = match op {
         "eq" => "=",
         "gt" => ">",
@@ -98,19 +139,19 @@ fn number_condition(expr: &str, op: &str, value: &Value, params: &mut Vec<SqlVal
         "neq" => {
             params.push(number(value)?);
             // A missing value (e.g. no year) is "not equal" too.
-            return Some(format!("({expr} IS NULL OR {expr} <> ?)"));
+            return Some(format!("({cmp} IS NULL OR {cmp} <> ?)"));
         }
         "in" => {
             let items = value.as_array()?;
             for item in items {
                 params.push(number(item)?);
             }
-            return Some(format!("{expr} IN ({})", placeholders(items.len())));
+            return Some(format!("{cmp} IN ({})", placeholders(items.len())));
         }
         _ => return None,
     };
     params.push(number(value)?);
-    Some(format!("{expr} {sql_op} ?"))
+    Some(format!("{cmp} {sql_op} ?"))
 }
 
 fn bool_condition(expr: &str, op: &str, value: &Value, params: &mut Vec<SqlValue>) -> Option<String> {
@@ -123,9 +164,22 @@ fn bool_condition(expr: &str, op: &str, value: &Value, params: &mut Vec<SqlValue
     Some(format!("{expr} {sql_op} ?"))
 }
 
-/// List fields match when any element matches; `neq` means no element equals.
+/// List fields match when any element matches; `neq` / `notContains` negate.
 fn list_condition(table: &str, op: &str, value: &Value, params: &mut Vec<SqlValue>) -> Option<String> {
-    let (inner_op, negate) = if op == "neq" { ("eq", true) } else { (op, false) };
+    match op {
+        "isSet" => {
+            return Some(format!("EXISTS (SELECT 1 FROM {table} x WHERE x.track_id = t.id)"));
+        }
+        "isEmpty" => {
+            return Some(format!("NOT EXISTS (SELECT 1 FROM {table} x WHERE x.track_id = t.id)"));
+        }
+        _ => {}
+    }
+    let (inner_op, negate) = match op {
+        "neq" => ("eq", true),
+        "notContains" => ("contains", true),
+        other => (other, false),
+    };
     let inner = text_condition("x.name", inner_op, value, params)?;
     let exists = format!("EXISTS (SELECT 1 FROM {table} x WHERE x.track_id = t.id AND {inner})");
     Some(if negate { format!("NOT {exists}") } else { exists })
@@ -172,7 +226,7 @@ fn condition_sql(condition: &Condition, params: &mut Vec<SqlValue>) -> String {
     let value = &condition.value;
     let sql = field(&condition.field).and_then(|field| match field {
         Field::Text(expr) => text_condition(expr, op, value, &mut own),
-        Field::Number(expr) => number_condition(expr, op, value, &mut own),
+        Field::Number { cmp, presence } => number_condition(cmp, presence, op, value, &mut own),
         Field::Bool(expr) => bool_condition(expr, op, value, &mut own),
         Field::List(table) => list_condition(table, op, value, &mut own),
         Field::Tag => tag_condition(op, value, &mut own, false),
@@ -199,7 +253,7 @@ fn condition_sql(condition: &Condition, params: &mut Vec<SqlValue>) -> String {
 fn sort_sql(field_name: &str) -> Option<String> {
     Some(match field(field_name)? {
         Field::Text(expr) => format!("fold({expr})"),
-        Field::Number(expr) | Field::Bool(expr) => expr.to_owned(),
+        Field::Number { cmp, .. } | Field::Bool(cmp) => cmp.to_owned(),
         Field::List(table) => {
             format!("(SELECT fold(x.name) FROM {table} x WHERE x.track_id = t.id ORDER BY x.position LIMIT 1)")
         }
@@ -382,6 +436,28 @@ mod tests {
 
         let not_artist = json!([{ "field": "artist", "op": "neq", "value": "кино" }]);
         assert_eq!(run(rules(MatchMode::All, not_artist)), vec!["b.flac", "c.flac"]);
+
+        let no_rock = json!([{ "field": "genre", "op": "notContains", "value": "rock" }]);
+        assert_eq!(run(rules(MatchMode::All, no_rock)), vec!["c.flac"]);
+
+        let title_has = json!([{ "field": "title", "op": "isSet", "value": "" }]);
+        assert_eq!(run(rules(MatchMode::All, title_has)).len(), 3);
+
+        let year_missing = json!([{ "field": "year", "op": "isEmpty", "value": 0 }]);
+        assert_eq!(run(rules(MatchMode::All, year_missing)), vec!["c.flac"]);
+
+        let unrated = json!([{ "field": "rating", "op": "isEmpty", "value": 0 }]);
+        assert_eq!(run(rules(MatchMode::All, unrated)), vec!["c.flac", "a.flac"]);
+
+        let no_cover = json!([{ "field": "hasCover", "op": "eq", "value": false }]);
+        assert_eq!(run(rules(MatchMode::All, no_cover)).len(), 3);
+
+        let with_tag = json!([{ "field": "hasTag", "op": "eq", "value": true }]);
+        assert_eq!(run(rules(MatchMode::All, with_tag)), vec!["c.flac"]);
+
+        // playCount / duration have no presence column — isEmpty must not match.
+        let play_empty = json!([{ "field": "playCount", "op": "isEmpty", "value": 0 }]);
+        assert!(run(rules(MatchMode::All, play_empty)).is_empty());
     }
 
     #[test]
