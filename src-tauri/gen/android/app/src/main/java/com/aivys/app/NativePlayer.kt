@@ -70,6 +70,8 @@ class NativePlayer(private val activity: Activity, private val webView: WebView)
   @JavascriptInterface
   fun play() = main.post {
     startService()
+    // Service may have released Exo after a long pause; recreate before play.
+    player
     PlayerHub.playTransport()
   }
 

@@ -114,11 +114,34 @@ object PlayerHub {
     abandonAudioFocus()
   }
 
-  /** Resume the audible leg(s); mid-crossfade both keep ramping. */
+  /**
+   * Resume the audible leg(s); mid-crossfade both keep ramping.
+   *
+   * After a long pause Android stops [PlaybackService], which [release]s Exo.
+   * The track path is kept — recreate the player here so the first Play tap
+   * after returning to the app actually starts audio (not only the second).
+   */
   fun playTransport() {
-    if (!requestAudioFocus()) return
+    ensurePlaybackPlayer()
+    val target = transportPlayer() ?: exo
+    if (target == null && !crossfadeStarted) {
+      // Page already flipped to "playing"; nudge it back if nothing can run.
+      emit(JSONObject().put("type", "pause"))
+      return
+    }
+    if (!requestAudioFocus()) {
+      emit(JSONObject().put("type", "pause"))
+      return
+    }
     pausedByFocus = false
     playPlaybackLegs()
+  }
+
+  /** Rebuild Exo from the kept path after the service tore the player down. */
+  private fun ensurePlaybackPlayer() {
+    if (exo != null || path == null) return
+    val context = appContext ?: return
+    player(context)
   }
 
   fun seekTransport(seconds: Double) {
@@ -162,18 +185,21 @@ object PlayerHub {
 
   private fun requestAudioFocus(): Boolean {
     val am = ensureAudioManager() ?: return true
-    if (holdingFocus) return true
+    // Always re-request: after a long freeze Android may have taken focus
+    // without delivering LOSS, leaving `holdingFocus` stale and play a no-op.
     val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      val attrs = android.media.AudioAttributes.Builder()
-        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
-        .build()
-      val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-        .setAudioAttributes(attrs)
-        .setOnAudioFocusChangeListener(focusChangeListener, main)
-        .setWillPauseWhenDucked(true)
-        .build()
-      focusRequest = request
+      val request = focusRequest ?: run {
+        val attrs = android.media.AudioAttributes.Builder()
+          .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+          .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+          .build()
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+          .setAudioAttributes(attrs)
+          .setOnAudioFocusChangeListener(focusChangeListener, main)
+          .setWillPauseWhenDucked(true)
+          .build()
+          .also { focusRequest = it }
+      }
       am.requestAudioFocus(request)
     } else {
       @Suppress("DEPRECATION")
