@@ -110,6 +110,17 @@ export function createGroupMenus(
 		];
 	};
 
+	/** Separator + nested "Cover" for artist/album context menus. */
+	const coverMenuSection = (kind: CoverKind, group: TrackGroup): MenuEntry[] => [
+		{ kind: "separator" },
+		{
+			kind: "submenu",
+			label: t("cover.menu"),
+			icon: <ImagePlus size={16} />,
+			entries: coverEntries(kind, group),
+		},
+	];
+
 	const groupMenu = (group: TrackGroup, open: View): MenuEntry[] => [
 		{ kind: "item", label: t("common.open"), icon: <FolderOpen size={16} />, onSelect: () => showView(open) },
 		{ kind: "item", label: t("common.play"), icon: <Play size={16} />, onSelect: () => playTracks(group.tracks, open) },
@@ -130,7 +141,7 @@ export function createGroupMenus(
 		...tagEntries(group.tracks),
 		...exportMenuSection(group.tracks, group.name),
 		...(open.kind === "artist" || open.kind === "album"
-			? [{ kind: "separator" as const }, pinEntry(open.kind, group.key), { kind: "separator" as const }, ...coverEntries(open.kind, group)]
+			? [{ kind: "separator" as const }, pinEntry(open.kind, group.key), ...coverMenuSection(open.kind, group)]
 			: []),
 	];
 

@@ -1,5 +1,5 @@
 import { Fragment, useState, type ComponentType } from "react";
-import { ArrowLeft, ChevronRight, Folder, MoreVertical } from "lucide-react";
+import { ArrowLeft, ChevronRight, Folder, ImagePlus, MoreVertical } from "lucide-react";
 import type { ListRow } from "../../types";
 import { formatTotalDuration } from "../../utils/format";
 import type { TrackGroup } from "../../utils/groups";
@@ -8,6 +8,7 @@ import { CardPlayButton, PlayingMark } from "../CardPlayButton/CardPlayButton";
 import { CoverViewer } from "../CoverViewer/CoverViewer";
 import type { MenuEntry } from "../ContextMenu/ContextMenu";
 import { ExportMenuButton } from "../ExportMenuButton/ExportMenuButton";
+import { HeaderMenuButton } from "../HeaderMenuButton/HeaderMenuButton";
 import { t } from "../../i18n";
 import "../PlaylistHeader/PlaylistHeader.css";
 import "./GroupHeader.css";
@@ -118,7 +119,12 @@ export const GroupHeader = ({
                 {(actions.length > 0 || coverActions.length > 0 || exportEntries.length > 0) && (
                     <div className="playlist-actions">
                         <ExportMenuButton entries={exportEntries} disabled={rows.length === 0} />
-                        {[...actions, ...coverActions].map((action, index) => action.kind === "item" && (
+                        <HeaderMenuButton
+                            label={t("cover.menu")}
+                            icon={<ImagePlus size={14} />}
+                            entries={coverActions}
+                        />
+                        {actions.map((action, index) => action.kind === "item" && (
                             <button
                                 key={index}
                                 className="playlist-action"

@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
-import { ChevronDown, Download } from "lucide-react";
-import { ContextMenu, type MenuEntry } from "../ContextMenu/ContextMenu";
+import { Download } from "lucide-react";
+import type { MenuEntry } from "../ContextMenu/ContextMenu";
+import { HeaderMenuButton } from "../HeaderMenuButton/HeaderMenuButton";
 import { t } from "../../i18n";
 
 interface ExportMenuButtonProps {
@@ -9,37 +9,11 @@ interface ExportMenuButtonProps {
 }
 
 /** One "Export" control that opens the M3U / folder options. */
-export const ExportMenuButton = ({ entries, disabled = false }: ExportMenuButtonProps) => {
-	const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-	const closeMenu = useCallback(() => setMenuAt(null), []);
-
-	if (entries.length === 0) return null;
-
-	return (
-		<>
-			<button
-				type="button"
-				className="playlist-action"
-				disabled={disabled}
-				aria-haspopup="menu"
-				aria-expanded={menuAt !== null}
-				title={t("export.menu")}
-				onPointerDown={(e) => menuAt && e.stopPropagation()}
-				onClick={(e) => {
-					const box = e.currentTarget.getBoundingClientRect();
-					setMenuAt(menuAt ? null : { x: box.left, y: box.bottom + 4 });
-				}}
-			>
-				<Download size={14} /> {t("export.menu")} <ChevronDown size={14} />
-			</button>
-			{menuAt && (
-				<ContextMenu
-					x={menuAt.x}
-					y={menuAt.y}
-					entries={entries}
-					onClose={closeMenu}
-				/>
-			)}
-		</>
-	);
-};
+export const ExportMenuButton = ({ entries, disabled = false }: ExportMenuButtonProps) => (
+	<HeaderMenuButton
+		label={t("export.menu")}
+		icon={<Download size={14} />}
+		entries={entries}
+		disabled={disabled}
+	/>
+);

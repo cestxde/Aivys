@@ -29,7 +29,11 @@ export interface AppMenuDeps {
 	currentTag: UserTag | null;
 	manualPlaylist: Playlist | null;
 	pins: { isPinned: (kind: PinKind, key: string) => boolean; setPinned: (kind: PinKind, key: string, on: boolean) => void };
-	playlists: { removeItems: (id: string, itemIds: string[]) => void };
+	playlists: {
+		removeItems: (id: string, itemIds: string[]) => void;
+		setCover: (id: string, data: string) => Promise<unknown> | void;
+		clearCover: (id: string) => Promise<unknown> | void;
+	};
 	groupCoverStore: {
 		setCover: (kind: CoverKind, key: string, data: string | null) => Promise<void>;
 	};

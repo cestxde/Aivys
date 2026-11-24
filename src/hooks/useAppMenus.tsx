@@ -24,8 +24,8 @@ export function useAppMenus(deps: AppMenuDeps) {
 	);
 	const pinEntry = createPinEntry(deps);
 	const { trackMenu, selectionMenu, queueMenu } = createTrackMenus(deps, goToEntries, tagEntries);
-	const playlistMenu = createPlaylistMenu(deps, pinEntry);
 	const { groupMenu, coverEntries, pasteCover, applyCoverToTracks } = createGroupMenus(deps, tagEntries, exportMenuSection, pinEntry);
+	const playlistMenu = createPlaylistMenu(deps, pinEntry, applyCoverToTracks, pasteCover);
 	const { categoryMenu, tagChipMenu, tagMenu } = createTagMenus(deps, pinEntry, exportMenuSection);
 
 	return {

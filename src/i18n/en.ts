@@ -416,6 +416,7 @@ export const en = {
     "error.saveRules": "Could not save the rules",
     "error.addToPlaylist": "Could not add to the playlist",
     "error.removeFromPlaylist": "Could not remove from the playlist",
+    "cover.menu": "Cover",
     "cover.paste": "Paste",
     "cover.cropTitle": "Choose the cover's square",
     "cover.cropHint": "Drag the picture to move the frame; drag its corners to resize it.",

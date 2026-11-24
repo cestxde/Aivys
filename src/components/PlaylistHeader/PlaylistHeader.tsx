@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { ArrowLeft, ClipboardPaste, ImagePlus, Images, ListMusic, Pencil, Sparkles, Trash2, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, ClipboardPaste, ImageOff, ImagePlus, Images, ListMusic, Pencil, Sparkles, Trash2, SlidersHorizontal } from "lucide-react";
 import type { ListRow, Playlist } from "../../types";
 import { formatTotalDuration } from "../../utils/format";
 import { PlaylistCover } from "../PlaylistCover/PlaylistCover";
+import { CoverViewer } from "../CoverViewer/CoverViewer";
 import { ExportMenuButton } from "../ExportMenuButton/ExportMenuButton";
+import { HeaderMenuButton } from "../HeaderMenuButton/HeaderMenuButton";
 import type { MenuEntry } from "../ContextMenu/ContextMenu";
 import { t } from "../../i18n";
 import { cropImage, pickFile } from "../../utils/image";
@@ -53,8 +55,13 @@ export const PlaylistHeader = ({
     const [draft, setDraft] = useState<string | null>(startRenaming ? playlist.name : null);
     // True while the playlist's cover is being written (a spinner shows over it).
     const [settingCover, setSettingCover] = useState(false);
+    const [viewing, setViewing] = useState(false);
     const editable = !playlist.readOnly;
     const smart = playlist.type === "smart";
+    const memberCovers = rows.flatMap(row => row.track.coverPath ?? []);
+    // Own cover, or a single/few member covers (same rule as GroupHeader); mosaics stay non-clickable.
+    const viewPath = playlist.coverPath
+        ?? (memberCovers.length > 0 && new Set(memberCovers).size < 4 ? memberCovers[0] : null);
 
     const commitRename = () => {
         const name = draft?.trim();
@@ -80,6 +87,34 @@ export const PlaylistHeader = ({
         });
     };
 
+    const coverEntries: MenuEntry[] = !editable ? [] : [
+        {
+            kind: "item",
+            label: playlist.coverPath ? t("playlist.changeCover") : t("playlist.setCover"),
+            icon: <ImagePlus size={16} />,
+            onSelect: chooseCover,
+        },
+        ...(onPasteCover ? [{
+            kind: "item" as const,
+            label: t("cover.pasteCover"),
+            icon: <ClipboardPaste size={16} />,
+            onSelect: onPasteCover,
+        }] : []),
+        ...(playlist.coverPath ? [{
+            kind: "item" as const,
+            label: t("playlist.removeCover"),
+            icon: <ImageOff size={16} />,
+            onSelect: onClearCover,
+        }] : []),
+        ...(onApplyCoverToTracks && playlist.coverPath ? [{
+            kind: "item" as const,
+            label: t("playlist.applyCoverToTracks"),
+            icon: <Images size={16} />,
+            disabled: settingCover,
+            onSelect: () => { void onApplyCoverToTracks(setSettingCover); },
+        }] : []),
+    ];
+
     const totalSeconds = rows.reduce((sum, row) => sum + row.track.duration, 0);
     const summary = [
         t("common.tracks", { count: rows.length }),
@@ -95,10 +130,10 @@ export const PlaylistHeader = ({
             <div className="playlist-header-cover-wrap">
                 <PlaylistCover
                     playlist={playlist}
-                    memberCovers={rows.flatMap(row => row.track.coverPath ?? [])}
+                    memberCovers={memberCovers}
                     size={COVER_SIZE}
                     className="playlist-header-cover"
-                    onClick={editable ? chooseCover : undefined}
+                    onClick={viewPath ? () => setViewing(true) : undefined}
                 />
                 {settingCover && (
                     <div className="playlist-header-cover-loading">
@@ -142,6 +177,11 @@ export const PlaylistHeader = ({
                 {(editable || exportEntries.length > 0) && (
                     <div className="playlist-actions">
                         <ExportMenuButton entries={exportEntries} disabled={rows.length === 0} />
+                        <HeaderMenuButton
+                            label={t("cover.menu")}
+                            icon={<ImagePlus size={14} />}
+                            entries={coverEntries}
+                        />
                         {editable && smart && (
                             <button className="playlist-action" onClick={onEditRules}>
                                 <SlidersHorizontal size={14} /> {t("playlist.editRules")}
@@ -153,30 +193,6 @@ export const PlaylistHeader = ({
                             </button>
                         )}
                         {editable && (
-                            <button className="playlist-action" onClick={chooseCover}>
-                                <ImagePlus size={14} /> {playlist.coverPath ? t("playlist.changeCover") : t("playlist.setCover")}
-                            </button>
-                        )}
-                        {editable && onPasteCover && (
-                            <button className="playlist-action" title={t("cover.pasteHint")} onClick={onPasteCover}>
-                                <ClipboardPaste size={14} /> {t("cover.pasteCover")}
-                            </button>
-                        )}
-                        {editable && playlist.coverPath && (
-                            <button className="playlist-action" onClick={onClearCover}>
-                                {t("playlist.removeCover")}
-                            </button>
-                        )}
-                        {editable && onApplyCoverToTracks && playlist.coverPath && (
-                            <button
-                                className="playlist-action"
-                                disabled={settingCover}
-                                onClick={() => onApplyCoverToTracks(setSettingCover)}
-                            >
-                                <Images size={14} /> {t("playlist.applyCoverToTracks")}
-                            </button>
-                        )}
-                        {editable && (
                             <button className="playlist-action danger" onClick={onDelete}>
                                 <Trash2 size={14} /> {t("common.delete")}
                             </button>
@@ -184,6 +200,8 @@ export const PlaylistHeader = ({
                     </div>
                 )}
             </div>
+
+            {viewing && viewPath && <CoverViewer path={viewPath} onClose={() => setViewing(false)} />}
         </div>
     );
 };

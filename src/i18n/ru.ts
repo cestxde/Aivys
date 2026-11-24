@@ -444,6 +444,7 @@ export const ru: Record<MessageKey, Message> = {
     "error.saveRules": "Не удалось сохранить правила",
     "error.addToPlaylist": "Не удалось добавить в плейлист",
     "error.removeFromPlaylist": "Не удалось убрать из плейлиста",
+    "cover.menu": "Обложка",
     "cover.paste": "Вставить",
     "cover.cropTitle": "Выберите квадрат обложки",
     "cover.cropHint": "Перетащите по картинке, чтобы переместить рамку; тяните за углы, чтобы изменить размер.",
