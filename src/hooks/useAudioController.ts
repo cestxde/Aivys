@@ -377,6 +377,11 @@ export const useAudioController = (
 	};
 
 	const setSlotGain = (target: 0 | 1, value: number) => {
+		if (asNativeAudio(pair[target])) {
+			// Crossfade on Android is native; if JS ever touches gain, don't fold in the UI volume.
+			pair[target].volume = value;
+			return;
+		}
 		const graph = getEqualizerGraph();
 		if (graph && dual) {
 			graph.setSlotGain(target, value);
@@ -446,6 +451,12 @@ const applyVolume = (
 	slot: 0 | 1,
 	linear: number,
 ) => {
+	// Phone: no in-app volume slider — keep ExoPlayer at full gain and let
+	// STREAM_MUSIC be the only control (avoids the desktop 0.5² default quiet).
+	if (asNativeAudio(pair[0])) {
+		pair[0].volume = 1;
+		return;
+	}
 	const graph = getEqualizerGraph();
 	const mapped = toElementVolume(linear);
 	const dual = pair[0] !== pair[1];
@@ -467,8 +478,12 @@ const applyElementVolume = (
 	linear: number,
 	slotGain: number,
 ) => {
+	if (asNativeAudio(audio)) {
+		audio.volume = slotGain;
+		return;
+	}
 	const graph = getEqualizerGraph();
-	if (graph && !asNativeAudio(audio)) {
+	if (graph) {
 		audio.volume = 1;
 		graph.setMasterVolume(toElementVolume(linear));
 		graph.setSlotGain(target, slotGain);
