@@ -194,6 +194,13 @@
 }
 .detail-actions {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.detail-action-row {
+    display: flex;
     align-items: center;
     justify-content: center;
     gap: 1rem;
@@ -202,6 +209,7 @@
 .detail-favorite,
 .detail-add,
 .detail-edit,
+.detail-more,
 .rating-star {
     display: flex;
     align-items: center;
@@ -217,6 +225,7 @@
 .detail-favorite:hover,
 .detail-add:hover,
 .detail-edit:hover,
+.detail-more:hover,
 .rating-star:hover {
     opacity: 1;
 }

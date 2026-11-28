@@ -19,7 +19,7 @@ export type LibraryModelShellBundles = {
 	>;
 	listUi: Pick<LibraryShellPropsFromModelArgs,
 		| "toggleFavorites" | "removeRowsFromPlaylist" | "deleteSelected" | "groupMenu"
-		| "selectionMenu" | "trackMenu" | "tagMenu" | "panelTab" | "setPanelTab"
+		| "selectionMenu" | "trackMenu" | "nowPlayingMenu" | "tagMenu" | "panelTab" | "setPanelTab"
 	>;
 	player: Pick<LibraryShellPropsFromModelArgs,
 		| "queuePanel" | "detailPanel" | "currentTrack" | "isPlaying" | "togglePlay" | "onPrev" | "onNext"

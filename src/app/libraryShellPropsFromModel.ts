@@ -93,6 +93,7 @@ export type LibraryShellPropsFromModelArgs = {
 	activePath: string | null;
 	selectionMenu: () => MenuEntry[];
 	trackMenu: (row: ListRow) => MenuEntry[];
+	nowPlayingMenu: (track: Track, onNavigate?: () => void) => MenuEntry[];
 	tagMenu: (target: UserTag) => MenuEntry[];
 	panelTab: "track" | "queue";
 	setPanelTab: React.Dispatch<React.SetStateAction<"track" | "queue">>;
@@ -305,6 +306,7 @@ export function libraryShellPropsFromModel(a: LibraryShellPropsFromModelArgs): L
 		selectSpan: a.list.selectSpan,
 		selectionMenu: a.selectionMenu,
 		trackMenu: a.trackMenu,
+		nowPlayingMenu: a.nowPlayingMenu,
 		tagMenu: a.tagMenu,
 		panelTab: a.panelTab,
 		setPanelTab: a.setPanelTab,

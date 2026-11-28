@@ -30,6 +30,8 @@ export function useLibraryShellPanels({
 	openArtist,
 	albumsByKey,
 	openAlbum,
+	nowPlayingMenu,
+	isPhone,
 }: {
 	queue: { order: Track[]; index: number };
 	playAt: (index: number) => void;
@@ -54,6 +56,8 @@ export function useLibraryShellPanels({
 	openArtist: (name: string) => void;
 	albumsByKey: Map<string, TrackGroup>;
 	openAlbum: (track: Track) => void;
+	nowPlayingMenu: (track: Track, onNavigate?: () => void) => MenuEntry[];
+	isPhone: boolean;
 }) {
 	const queuePanel = (
 		<QueuePanel
@@ -94,6 +98,14 @@ export function useLibraryShellPanels({
 			onOpenAlbum={(track) => {
 				leavePlayer();
 				openAlbum(track);
+			}}
+			onOpenTrackMenu={(x, y) => {
+				if (!currentTrack) return;
+				setMenu({
+					x,
+					y,
+					entries: nowPlayingMenu(currentTrack, isPhone ? leavePlayer : undefined),
+				});
 			}}
 		/>
 	);

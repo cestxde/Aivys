@@ -43,8 +43,17 @@ export function LibraryPlayerChrome(props: LibraryAppShellProps) {
 		toggleRepeatMode, sleep, setAddTo, setTagPicker, copyTrackTags, pasteTrackTags, addTrackTags,
 		liveClipboardTags, leavePlayer, showView, listView, previousTrack, goToEntries, setMenu, setPhonePanel,
 		phonePanel, queuePanel, detailPanel, canOpenArtist, openArtist, volume, setVolume, panelTab, setPanelTab,
-		menu, closeMenu, eq, settings, updateSettings,
+		menu, closeMenu, eq, settings, updateSettings, nowPlayingMenu,
 	} = props;
+
+	const openNowPlayingMenu = (x: number, y: number) => {
+		if (!currentTrack) return;
+		setMenu({
+			x,
+			y,
+			entries: nowPlayingMenu(currentTrack, isPhone ? leavePlayer : undefined),
+		});
+	};
 
 	return (
 		<>
@@ -115,6 +124,7 @@ export function LibraryPlayerChrome(props: LibraryAppShellProps) {
 										},
 									} : entry),
 							})}
+							onOpenTrackMenu={openNowPlayingMenu}
 							onOpenQueue={() => setPhonePanel("queue")}
 							onOpenDetails={() => setPhonePanel("track")}
 							canOpenArtist={canOpenArtist}

@@ -1,5 +1,5 @@
 import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown, ClipboardCopy, ClipboardPaste, Heart, ListPlus, PencilLine, Star, Tag, X } from "lucide-react";
+import { ChevronDown, ClipboardCopy, ClipboardPaste, Heart, ListPlus, MoreVertical, PencilLine, Star, Tag, X } from "lucide-react";
 import type { Track, TrackStats, UserTag } from "../../types";
 import { artistKey } from "../../utils/groups";
 import { displayArtists, displayTitle } from "../../utils/track";
@@ -50,6 +50,8 @@ interface TrackDetailPanelProps {
     onOpenArtist: (name: string) => void;
     canOpenAlbum: (track: Track) => boolean;
     onOpenAlbum: (track: Track) => void;
+    /** Full track actions menu (same as list context, without Play / Select). */
+    onOpenTrackMenu: (x: number, y: number) => void;
 }
 
 /** A labelled "label: value" row, hidden when there is no value. */
@@ -116,6 +118,7 @@ export const TrackDetailPanel = ({
     onOpenArtist,
     canOpenAlbum,
     onOpenAlbum,
+    onOpenTrackMenu,
 }: TrackDetailPanelProps) => {
     const [showCover, setShowCover] = useState(false);
     const [tagsMenuAt, setTagsMenuAt] = useState<{ x: number; y: number } | null>(null);
@@ -188,24 +191,38 @@ export const TrackDetailPanel = ({
             </div>
 
             <div className="detail-actions">
-                <button
-                    className={`detail-favorite ${stats?.favorite ? "is-favorite" : ""}`}
-                    title={stats?.favorite ? t("common.removeFromFavorites") : t("common.addToFavorites")}
-                    aria-pressed={stats?.favorite ?? false}
-                    onClick={() => onToggleFavorite(track)}
-                >
-                    <Heart size={20} fill={stats?.favorite ? "currentColor" : "none"} />
-                </button>
+                <div className="detail-action-row">
+                    <button
+                        className={`detail-favorite ${stats?.favorite ? "is-favorite" : ""}`}
+                        title={stats?.favorite ? t("common.removeFromFavorites") : t("common.addToFavorites")}
+                        aria-pressed={stats?.favorite ?? false}
+                        onClick={() => onToggleFavorite(track)}
+                    >
+                        <Heart size={20} fill={stats?.favorite ? "currentColor" : "none"} />
+                    </button>
+                    <button className="detail-add" title={t("common.addTo")} onClick={() => onAddTo(track)}>
+                        <ListPlus size={18} />
+                    </button>
+                    <button className="detail-edit" title={t("edit.menu")} onClick={() => onEditDetails(track)}>
+                        <PencilLine size={18} />
+                    </button>
+                    <button
+                        type="button"
+                        className="detail-more"
+                        title={t("common.more")}
+                        aria-haspopup="menu"
+                        onClick={(e) => {
+                            const box = e.currentTarget.getBoundingClientRect();
+                            onOpenTrackMenu(box.right - 220, box.bottom + 4);
+                        }}
+                    >
+                        <MoreVertical size={18} />
+                    </button>
+                </div>
                 <RatingStars
                     rating={stats?.rating ?? 0}
                     onChange={(rating) => onSetRating(track, rating)}
                 />
-                <button className="detail-add" title={t("common.addTo")} onClick={() => onAddTo(track)}>
-                    <ListPlus size={18} />
-                </button>
-                <button className="detail-edit" title={t("edit.menu")} onClick={() => onEditDetails(track)}>
-                    <PencilLine size={18} />
-                </button>
             </div>
 
             <div className="detail-tags">

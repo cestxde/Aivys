@@ -175,6 +175,8 @@ export type LibraryAppShellProps = {
 	selectSpan: (base: Set<string>, from: number, to: number) => void;
 	selectionMenu: () => MenuEntry[];
 	trackMenu: (row: ListRow) => MenuEntry[];
+	/** Actions for the playing track (no Play / Select); optional navigate closes the phone player. */
+	nowPlayingMenu: (track: Track, onNavigate?: () => void) => MenuEntry[];
 	tagMenu: (target: UserTag) => MenuEntry[];
 	panelTab: "track" | "queue";
 	setPanelTab: Dispatch<SetStateAction<"track" | "queue">>;

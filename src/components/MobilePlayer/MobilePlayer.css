@@ -455,8 +455,11 @@
     overflow-y: auto;
 }
 
-/* The sleep timer, at the header's other end. */
-.now-playing-sleep {
+/* Track actions + sleep / playback options, at the header's other end. */
+.now-playing-header-end {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     margin-left: auto;
 }
 

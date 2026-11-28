@@ -321,6 +321,7 @@ export function useLibraryAppModel({
 		closeMenu,
 		goToEntries,
 		trackMenu,
+		nowPlayingMenu,
 		selectionMenu,
 		queueMenu,
 		playlistMenu,
@@ -431,6 +432,8 @@ export function useLibraryAppModel({
 		openArtist,
 		albumsByKey: catalog.albumsByKey,
 		openAlbum,
+		nowPlayingMenu,
+		isPhone,
 	});
 
 	const shellProps = composeLibraryShellProps({
@@ -451,7 +454,7 @@ export function useLibraryAppModel({
 		},
 		listUi: {
 			toggleFavorites, removeRowsFromPlaylist, deleteSelected, groupMenu,
-			selectionMenu, trackMenu, tagMenu, panelTab, setPanelTab,
+			selectionMenu, trackMenu, nowPlayingMenu, tagMenu, panelTab, setPanelTab,
 		},
 		player: {
 			queuePanel, detailPanel, currentTrack, isPlaying, togglePlay, onPrev, onNext,

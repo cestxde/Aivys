@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-    ChevronDown, ClipboardCopy, ClipboardPaste, Disc3, Heart, Info, ListMusic, ListPlus, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Tag,
+    ChevronDown, ClipboardCopy, ClipboardPaste, Disc3, Heart, Info, ListMusic, ListPlus, MoreVertical, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Tag,
 } from "lucide-react";
 import type { Track, TrackStats, TransitionMode, UserTag } from "../../types";
 import { displayArtists, displayTitle } from "../../utils/track";
@@ -72,6 +72,8 @@ interface NowPlayingProps {
     canGoTo: boolean;
     /** The "go to" menu, at a viewport position. */
     onOpenGoTo: (track: Track, x: number, y: number) => void;
+    /** Full track actions menu (same as list context, without Play / Select). */
+    onOpenTrackMenu: (x: number, y: number) => void;
     canOpenArtist: (name: string) => boolean;
     onOpenArtist: (name: string) => void;
 }
@@ -153,19 +155,33 @@ export const NowPlaying = (props: NowPlayingProps) => {
                 <button className="now-playing-icon" title={t("common.close")} onClick={props.onClose}>
                     <ChevronDown size={28} />
                 </button>
-                <PlaybackOptionsButton
-                    timer={props.sleepTimer}
-                    onSleepChange={props.onSleepTimerChange}
-                    transitionMode={props.transitionMode}
-                    delayMs={props.delayMs}
-                    crossfadeSec={props.crossfadeSec}
-                    onTransitionModeChange={props.onTransitionModeChange}
-                    onDelayMsChange={props.onDelayMsChange}
-                    onCrossfadeSecChange={props.onCrossfadeSecChange}
-                    eq={props.eq}
-                    className="now-playing-icon now-playing-sleep"
-                    size={22}
-                />
+                <div className="now-playing-header-end">
+                    <button
+                        type="button"
+                        className="now-playing-icon"
+                        title={t("common.more")}
+                        aria-haspopup="menu"
+                        onClick={(e) => {
+                            const box = e.currentTarget.getBoundingClientRect();
+                            props.onOpenTrackMenu(box.right - 220, box.bottom + 4);
+                        }}
+                    >
+                        <MoreVertical size={22} />
+                    </button>
+                    <PlaybackOptionsButton
+                        timer={props.sleepTimer}
+                        onSleepChange={props.onSleepTimerChange}
+                        transitionMode={props.transitionMode}
+                        delayMs={props.delayMs}
+                        crossfadeSec={props.crossfadeSec}
+                        onTransitionModeChange={props.onTransitionModeChange}
+                        onDelayMsChange={props.onDelayMsChange}
+                        onCrossfadeSecChange={props.onCrossfadeSecChange}
+                        eq={props.eq}
+                        className="now-playing-icon"
+                        size={22}
+                    />
+                </div>
             </div>
 
             <div className="now-playing-body">
