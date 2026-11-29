@@ -14,6 +14,30 @@
     --header-cover: 120px;
 }
 
+/* Phone: Library title lives in MobileHeader. Drop the empty header slot,
+   the chrome gap under it, and the page's usual breathing room so sort/play
+   sit close to the bar instead of floating in a blank band. */
+@media (max-width: 720px) {
+    .detail-chrome.no-collapse {
+        gap: 0;
+    }
+
+    .detail-chrome.no-collapse .detail-header {
+        display: none;
+    }
+
+    .container:has(> .detail-chrome.no-collapse) {
+        padding-top: 0.35rem;
+        gap: 0.35rem;
+    }
+
+    .detail-chrome.no-collapse .toolbar {
+        padding: 4px 0;
+        max-height: none;
+        opacity: 1;
+    }
+}
+
 .detail-header {
     position: relative;
     flex-shrink: 0;
