@@ -63,19 +63,23 @@ object PlayerHub {
   /**
    * Audio focus is held on PlayerHub (ExoPlayers use handleAudioFocus=false) so
    * promoting exoNext after a gapless/crossfade swap does not drop focus.
-   * Another app taking audio always pauses us; transient loss resumes on GAIN.
+   * Hard / transient loss pauses (resume only after transient); CAN_DUCK only
+   * lowers volume so a notification does not pause-then-resume the track.
    */
   private var audioManager: AudioManager? = null
   private var focusRequest: AudioFocusRequest? = null
   private var holdingFocus = false
   /** Paused because we lost audio focus; resume on AUDIOFOCUS_GAIN. */
   private var pausedByFocus = false
+  /** Softened for AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK (notifications, brief UI sounds). */
+  private var ducked = false
+  private val duckFactor = 0.2f
 
   private val focusChangeListener = AudioManager.OnAudioFocusChangeListener { change ->
     when (change) {
       AudioManager.AUDIOFOCUS_LOSS -> onAudioFocusLost(transient = false)
-      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> onAudioFocusLost(transient = true)
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> onAudioFocusLost(transient = true)
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> onAudioFocusDuck()
       AudioManager.AUDIOFOCUS_GAIN -> onAudioFocusGained()
     }
   }
@@ -110,6 +114,7 @@ object PlayerHub {
   /** Pause both legs while a crossfade is running; otherwise pause the current player. */
   fun pauseTransport() {
     pausedByFocus = false
+    ducked = false
     pausePlaybackLegs()
     abandonAudioFocus()
   }
@@ -153,7 +158,13 @@ object PlayerHub {
   fun setOutputVolume(level: Float) {
     volume = level
     if (crossfadeStarted) return
-    exo?.volume = level
+    applyAudibleVolume()
+  }
+
+  /** Current / ducked level on the audible ExoPlayer (not while a crossfade owns gains). */
+  private fun applyAudibleVolume() {
+    if (crossfadeStarted) return
+    exo?.volume = if (ducked) volume * duckFactor else volume
   }
 
   private fun pausePlaybackLegs() {
@@ -196,7 +207,8 @@ object PlayerHub {
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
           .setAudioAttributes(attrs)
           .setOnAudioFocusChangeListener(focusChangeListener, main)
-          .setWillPauseWhenDucked(true)
+          // Notifications usually send CAN_DUCK; pausing here made music hiccup.
+          .setWillPauseWhenDucked(false)
           .build()
           .also { focusRequest = it }
       }
@@ -227,13 +239,26 @@ object PlayerHub {
   }
 
   private fun onAudioFocusLost(transient: Boolean) {
+    ducked = false
+    applyAudibleVolume()
     pausedByFocus = transient
     pausePlaybackLegs()
     if (!transient) holdingFocus = false
   }
 
+  private fun onAudioFocusDuck() {
+    // Keep playing under a short system sound; only soften the level.
+    if (pausedByFocus) return
+    ducked = true
+    applyAudibleVolume()
+  }
+
   private fun onAudioFocusGained() {
     holdingFocus = true
+    if (ducked) {
+      ducked = false
+      applyAudibleVolume()
+    }
     if (pausedByFocus) {
       pausedByFocus = false
       playPlaybackLegs()
