@@ -31,7 +31,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 		rowSection, isSearching, sortLocked, handleShuffleView, handlePlayAll, listRef, onListScroll, isFiltering,
 		artistAlbums, playingIn, playTracks, groupMenu, files, currentSubfolders, activePath, looseFromIndex,
 		rowHint, albumNumber, emptyText, selectedKeys, selectRow, selectSpan, selectionMenu, trackMenu, setMenu, setAddTo,
-		setTagPicker, setEditing, setAlbumEditor,
+		setTagPicker, setEditing, setAlbumEditor, isPhone,
 	} = props;
 
 	// The main Library page only has a small title — collapsing it gains nothing.
@@ -40,6 +40,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 		listRef,
 		`${viewKey}|${searchQuery}|${scriptMask}`,
 		collapseEnabled,
+		{ phone: isPhone },
 	);
 	const chromeStyle = { "--header-collapse": progress } as CSSProperties;
 	const compact = collapseEnabled && progress > 0.55;
