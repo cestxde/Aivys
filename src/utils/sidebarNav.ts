@@ -123,6 +123,9 @@ export const cloneSidebarNav = (nav: SidebarNavEntry[]): SidebarNavEntry[] =>
 
 /** Drop empty / consecutive separators and ensure every tab appears once. */
 export const normalizeSidebarNav = (raw: unknown): SidebarNavEntry[] => {
+	// Nothing saved yet — full default including section breaks.
+	if (!Array.isArray(raw)) return cloneSidebarNav(DEFAULT_SIDEBAR_NAV);
+
 	const seenTabs = new Set<SidebarItemId>();
 	const seenSeps = new Set<string>();
 	const out: SidebarNavEntry[] = [];
@@ -140,48 +143,46 @@ export const normalizeSidebarNav = (raw: unknown): SidebarNavEntry[] => {
 		out.push({ kind: "separator", id: next });
 	};
 
-	if (Array.isArray(raw)) {
-		for (const entry of raw) {
-			if (!entry || typeof entry !== "object") continue;
-			const kind = (entry as { kind?: unknown }).kind;
-			const id = (entry as { id?: unknown }).id;
+	for (const entry of raw) {
+		if (!entry || typeof entry !== "object") continue;
+		const kind = (entry as { kind?: unknown }).kind;
+		const id = (entry as { id?: unknown }).id;
 
-			// New shape
-			if (kind === "separator") {
-				if (out.length === 0 || out[out.length - 1].kind === "separator") continue;
-				pushSep(typeof id === "string" ? id : undefined);
-				continue;
-			}
-			if (kind === "tab" && isSidebarItemId(id)) {
-				if (seenTabs.has(id)) continue;
-				seenTabs.add(id);
-				const visibilityRaw = (entry as { visibility?: unknown }).visibility;
-				const visibility = clampVisibility(
-					id,
-					isVisibility(visibilityRaw) ? visibilityRaw : "always",
-				);
-				out.push({ kind: "tab", id, visibility });
-				continue;
-			}
+		// New shape
+		if (kind === "separator") {
+			if (out.length === 0 || out[out.length - 1].kind === "separator") continue;
+			pushSep(typeof id === "string" ? id : undefined);
+			continue;
+		}
+		if (kind === "tab" && isSidebarItemId(id)) {
+			if (seenTabs.has(id)) continue;
+			seenTabs.add(id);
+			const visibilityRaw = (entry as { visibility?: unknown }).visibility;
+			const visibility = clampVisibility(
+				id,
+				isVisibility(visibilityRaw) ? visibilityRaw : "always",
+			);
+			out.push({ kind: "tab", id, visibility });
+			continue;
+		}
 
-			// Legacy `{ id, enabled }` (and optional dividers via DEFAULT_SIDEBAR_DIVIDERS_AFTER)
-			if (kind == null && isSidebarItemId(id)) {
-				if (seenTabs.has(id)) continue;
-				seenTabs.add(id);
-				const enabled = (entry as { enabled?: unknown }).enabled !== false;
-				const visibility: SidebarVisibility = !enabled
-					? "hidden"
-					: id === "folders"
-						? "auto"
-						: "always";
-				out.push({ kind: "tab", id, visibility });
-			}
+		// Legacy `{ id, enabled }` (and optional dividers via DEFAULT_SIDEBAR_DIVIDERS_AFTER)
+		if (kind == null && isSidebarItemId(id)) {
+			if (seenTabs.has(id)) continue;
+			seenTabs.add(id);
+			const enabled = (entry as { enabled?: unknown }).enabled !== false;
+			const visibility: SidebarVisibility = !enabled
+				? "hidden"
+				: id === "folders"
+					? "auto"
+					: "always";
+			out.push({ kind: "tab", id, visibility });
 		}
 	}
 
 	// Legacy layout had fixed dividers after favorites / folders when migrating
 	// a plain tab list with no separators yet.
-	const hadSeparators = Array.isArray(raw) && raw.some(
+	const hadSeparators = raw.some(
 		entry => entry && typeof entry === "object" && (entry as { kind?: unknown }).kind === "separator",
 	);
 	if (!hadSeparators && out.every(e => e.kind === "tab")) {
@@ -199,6 +200,7 @@ export const normalizeSidebarNav = (raw: unknown): SidebarNavEntry[] => {
 		}
 	}
 
+	// New app tabs the user has not seen yet — append after their layout.
 	for (const entry of DEFAULT_SIDEBAR_NAV) {
 		if (entry.kind === "tab" && !seenTabs.has(entry.id)) {
 			out.push({ ...entry });
