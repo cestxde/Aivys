@@ -31,4 +31,8 @@ export const trackSafeArea = () => {
     if (!bridge) return;
     apply();
     window.addEventListener("aivys-insets", apply);
+    // First get() can race the native inset pass (bottom still 0 under the nav).
+    for (const ms of [50, 200, 500, 1000]) {
+        window.setTimeout(apply, ms);
+    }
 };

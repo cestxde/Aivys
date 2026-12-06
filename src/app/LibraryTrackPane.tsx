@@ -25,7 +25,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 		listView, currentTag, viewRows, goBack, setTagDialog, deleteTag, m3uDesktop, exportMenuEntries,
 		displayFiles, currentGroup, settingCover, coverEntries, backTo, settings, showView,
 		playlist, missingCount, renamingId, setRenamingId, playlists, openEditor, pasteCover, applyCoverToTracks,
-		selectedRows, selectedTracks, trackStats, manualPlaylist, clearSelection, playFrom, viewKey, toggleFavorites,
+		selectedRows, selectedTracks, manualPlaylist, clearSelection, playFrom, viewKey,
 		removeRowsFromPlaylist, deleteSelected, selectAll, searchQuery, setSearchQuery, scriptMask, availableScripts,
 		toggleScript, setScriptMask, viewSort, defaultLabel, handleSortChange, listDisplay, viewSorts, sortScope,
 		rowSection, isSearching, sortLocked, handleShuffleView, handlePlayAll, listRef, onListScroll, isFiltering,
@@ -197,13 +197,12 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 			{selectedRows.length > 0 ? (
 				<SelectionBar
 					count={selectedRows.length}
-					allFavorite={selectedTracks.every(track => trackStats.stats[track.relPath]?.favorite)}
 					canSelectMore={selectedRows.length < props.displayRows.length}
 					onPlay={() => playFrom(viewKey, selectedTracks[0], selectedTracks)}
 					onAddTo={() => setAddTo(selectedTracks)}
 					onTags={() => setTagPicker(selectedTracks)}
 					onEdit={() => setEditing(selectedTracks)}
-					onToggleFavorite={() => toggleFavorites(selectedTracks)}
+					onMore={(x, y) => setMenu({ x, y, entries: selectionMenu() })}
 					onRemoveFromPlaylist={manualPlaylist ? () => {
 						removeRowsFromPlaylist(selectedRows);
 						clearSelection();
@@ -278,11 +277,13 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						onSelect={selectRow}
 						onSelectSpan={selectSpan}
 						onOpenMenu={(row, x, y) => {
-							if (selectedKeys.has(row.key) && selectedRows.length > 1) {
+							// Multi-select: ⋮ on a selected row opens the selection menu.
+							// Never clear the selection here — that left phone select mode
+							// half-broken after a row menu action.
+							if (selectedRows.length > 1 && selectedKeys.has(row.key)) {
 								setMenu({ x, y, entries: selectionMenu() });
 								return;
 							}
-							clearSelection();
 							setMenu({ x, y, entries: trackMenu(row) });
 						}}
 						onReorder={manualPlaylist && viewSort.field === "default" && !isFiltering

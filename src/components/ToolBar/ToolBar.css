@@ -27,20 +27,21 @@
 }
 
 /* Desktop: collapsed toolbar is search-only and shorter. */
-.detail-chrome.is-compact .toolbar {
+.detail-chrome.is-compact .toolbar:not(.selection-bar) {
     padding: 2px 0;
     gap: 8px;
 }
 
-/* Phone: search lives in MobileHeader — collapse the empty toolbar away. */
+/* Phone: search lives in MobileHeader — collapse the empty toolbar away.
+   SelectionBar also uses .toolbar but is fixed at the bottom; do not hide it. */
 @media (max-width: 720px) {
-    .detail-chrome .toolbar {
+    .detail-chrome .toolbar:not(.selection-bar) {
         max-height: calc(52px * (1 - var(--hc, 0)));
         opacity: calc(1 - var(--hc, 0));
         overflow: hidden;
     }
 
-    .detail-chrome.is-compact .toolbar {
+    .detail-chrome.is-compact .toolbar:not(.selection-bar) {
         display: none;
     }
 }

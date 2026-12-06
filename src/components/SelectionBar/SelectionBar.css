@@ -91,17 +91,26 @@
    the thumb's reach, each an icon over its name; how many are selected, and
    taking them all or none, are in the top bar. */
 @media (max-width: 720px) {
-    .selection-bar {
+    /* .toolbar.selection-bar beats .toolbar / .detail-chrome.* .toolbar padding resets. */
+    .toolbar.selection-bar {
         position: fixed;
         left: 0;
         right: 0;
         bottom: 0;
         z-index: 950;
+        box-sizing: border-box;
         min-height: 0;
-        padding: 6px calc(4px + var(--safe-right, 0px)) calc(6px + var(--safe-bottom, 0px)) calc(4px + var(--safe-left, 0px));
+        gap: 8px;
+        /* Same as mini-player: background to the screen edge, content above the nav. */
+        padding: 8px calc(4px + var(--safe-right, 0px)) calc(8px + var(--safe-bottom, 0px)) calc(4px + var(--safe-left, 0px));
         border-radius: 20px 20px 0 0;
         background: color-mix(in srgb, var(--accent) 22%, var(--surface));
         box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Selection bar is taller than the mini player (icon + label). */
+    #root.has-mini-player:has(.selection-bar) {
+        --mini-player-space: calc(88px + var(--safe-bottom, 0px));
     }
 
     .selection-clear,

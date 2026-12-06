@@ -1,18 +1,17 @@
-import { CheckCheck, Heart, ListPlus, ListX, PencilLine, Play, Tag, Trash2, X } from "lucide-react";
+import { CheckCheck, ListPlus, ListX, MoreVertical, PencilLine, Play, Tag, Trash2, X } from "lucide-react";
 import { t } from "../../i18n";
 import "../ToolBar/ToolBar.css";
 import "./SelectionBar.css";
 
 interface SelectionBarProps {
     count: number;
-    /** Every selected track is a favorite (the heart then removes them). */
-    allFavorite: boolean;
     canSelectMore: boolean;
     onPlay: () => void;
     onAddTo: () => void;
     onTags: () => void;
     onEdit: () => void;
-    onToggleFavorite: () => void;
+    /** Full multi-select menu (hide, favorite, album, …) at the button. */
+    onMore: (x: number, y: number) => void;
     /** Only in a manual playlist. */
     onRemoveFromPlaylist?: () => void;
     onDelete: () => void;
@@ -23,13 +22,12 @@ interface SelectionBarProps {
 /** Stands in for the toolbar while tracks are selected: what to do with them. */
 export const SelectionBar = ({
     count,
-    allFavorite,
     canSelectMore,
     onPlay,
     onAddTo,
     onTags,
     onEdit,
-    onToggleFavorite,
+    onMore,
     onRemoveFromPlaylist,
     onDelete,
     onSelectAll,
@@ -56,11 +54,15 @@ export const SelectionBar = ({
             </button>
             <button
                 className="selection-action icon"
-                title={allFavorite ? t("common.removeFromFavorites") : t("common.addToFavorites")}
-                aria-pressed={allFavorite}
-                onClick={onToggleFavorite}
+                title={t("common.more")}
+                aria-label={t("common.more")}
+                aria-haspopup="menu"
+                onClick={(e) => {
+                    const box = e.currentTarget.getBoundingClientRect();
+                    onMore(box.left + box.width / 2, box.top - 4);
+                }}
             >
-                <Heart size={15} fill={allFavorite ? "currentColor" : "none"} /> <span>{t("selection.favorite")}</span>
+                <MoreVertical size={15} /> <span>{t("common.more")}</span>
             </button>
             {onRemoveFromPlaylist && (
                 <button className="selection-action icon" title={t("menu.removeFromPlaylist")} onClick={onRemoveFromPlaylist}>

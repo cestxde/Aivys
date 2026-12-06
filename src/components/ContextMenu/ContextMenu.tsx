@@ -37,6 +37,16 @@ interface ContextMenuProps {
 const safeBottom = () =>
     parseFloat(document.documentElement.style.getPropertyValue("--safe-bottom")) || 0;
 
+/** Eat the synthetic click that lands on whatever was under the menu after it closes. */
+const suppressGhostClick = () => {
+    const suppress = (ev: Event) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+    };
+    window.addEventListener("click", suppress, true);
+    window.setTimeout(() => window.removeEventListener("click", suppress, true), 400);
+};
+
 const placeMenu = (el: HTMLElement, x: number, y: number) => {
     const { width, height } = el.getBoundingClientRect();
     const bottom = window.innerHeight - 4 - safeBottom();
@@ -89,9 +99,12 @@ export const ContextMenu = ({ x, y, entries, onClose }: ContextMenuProps) => {
     }, [openSub, coarse, entries]);
 
     useEffect(() => {
+        // Outside dismiss must not let the same tap toggle a row under the menu
+        // (phone multi-select was left half-cleared afterward).
         const onPointerDown = (e: PointerEvent) => {
             const target = e.target as Node;
             if (ref.current?.contains(target) || subRef.current?.contains(target)) return;
+            suppressGhostClick();
             onClose();
         };
         const onKey = (e: KeyboardEvent) => {
@@ -123,7 +136,9 @@ export const ContextMenu = ({ x, y, entries, onClose }: ContextMenuProps) => {
             role="menuitem"
             className={`context-menu-item ${entry.danger ? "danger" : ""}`}
             disabled={entry.disabled}
-            onClick={() => {
+            onClick={(e) => {
+                e.stopPropagation();
+                suppressGhostClick();
                 onClose();
                 entry.onSelect();
             }}

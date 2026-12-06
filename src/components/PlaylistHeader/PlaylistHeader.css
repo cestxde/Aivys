@@ -31,7 +31,7 @@
         gap: 0.35rem;
     }
 
-    .detail-chrome.no-collapse .toolbar {
+    .detail-chrome.no-collapse .toolbar:not(.selection-bar) {
         padding: 4px 0;
         max-height: none;
         opacity: 1;
