@@ -32,17 +32,13 @@
     gap: 8px;
 }
 
-/* Phone: search lives in MobileHeader — collapse the empty toolbar away.
-   SelectionBar also uses .toolbar but is fixed at the bottom; do not hide it. */
+/* Phone: search lives in MobileHeader — collapse the empty toolbar via --hc
+   only (no display:none snap mid-collapse). SelectionBar stays visible. */
 @media (max-width: 720px) {
     .detail-chrome .toolbar:not(.selection-bar) {
         max-height: calc(52px * (1 - var(--hc, 0)));
         opacity: calc(1 - var(--hc, 0));
         overflow: hidden;
-    }
-
-    .detail-chrome.is-compact .toolbar:not(.selection-bar) {
-        display: none;
     }
 }
 

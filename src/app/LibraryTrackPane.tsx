@@ -1,4 +1,4 @@
-import { type CSSProperties } from "react";
+import { useRef } from "react";
 import { MicVocal, Disc3, Folder, PencilLine, Play, Shuffle } from "lucide-react";
 import { TagHeader } from "../components/TagHeader/TagHeader";
 import { UntaggedHeader } from "../components/UntaggedHeader/UntaggedHeader";
@@ -36,20 +36,19 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 
 	// The main Library page only has a small title — collapsing it gains nothing.
 	const collapseEnabled = !(listView.kind === "system" && listView.id === "library");
-	const { progress, showScrollTop } = useHeaderCollapse(
+	const chromeRef = useRef<HTMLDivElement>(null);
+	const { compact, showScrollTop } = useHeaderCollapse(
 		listRef,
 		`${viewKey}|${searchQuery}|${scriptMask}`,
 		collapseEnabled,
-		{ phone: isPhone },
+		{ phone: isPhone, chromeRef },
 	);
-	const chromeStyle = { "--header-collapse": progress } as CSSProperties;
-	const compact = collapseEnabled && progress > 0.55;
 
 	return (
 		<>
 			<div
+				ref={chromeRef}
 				className={`detail-chrome${compact ? " is-compact" : ""}${collapseEnabled ? "" : " no-collapse"}`}
-				style={chromeStyle}
 			>
 			<div className="detail-header">
 				{currentTag && (
