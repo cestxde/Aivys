@@ -30,10 +30,15 @@ export const saveThemePreference = (preference: ThemePreference) => {
 export const applyTheme = (preference: ThemePreference) => {
     const dark = preference === "dark" || (preference === "system" && darkQuery().matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    // null lets the window follow the OS again.
-    getCurrentWindow()
-        .setTheme(preference === "system" ? null : preference)
-        .catch(e => console.warn("cannot set the window theme", e));
+    // null lets the window follow the OS again. Guard: during Vite HMR (and in a
+    // plain browser tab) the Tauri IPC bridge can be missing and throw sync.
+    try {
+        getCurrentWindow()
+            .setTheme(preference === "system" ? null : preference)
+            .catch(e => console.warn("cannot set the window theme", e));
+    } catch (e) {
+        console.warn("cannot set the window theme", e);
+    }
 };
 
 /** Re-apply when the OS switches between light and dark. Returns the unsubscribe. */

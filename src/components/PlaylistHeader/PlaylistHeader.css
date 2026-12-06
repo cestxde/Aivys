@@ -9,9 +9,49 @@
     min-width: 0;
 }
 
+.detail-chrome.is-compact {
+    gap: 0.35rem;
+}
+
+.detail-chrome.is-compact .playlist-info {
+    gap: 0;
+}
+
+/* Compact: one flex row at every page width. The ≤720px grid otherwise
+   swaps in/out on resize and shoves the back button and title apart. */
+.detail-chrome.is-compact .playlist-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    row-gap: 0;
+}
+
+.detail-chrome.is-compact .playlist-back {
+    align-self: center;
+    grid-column: auto;
+    grid-row: auto;
+}
+
+.detail-chrome.is-compact .playlist-header-cover-wrap,
+.detail-chrome.is-compact .playlist-info {
+    grid-column: auto;
+    grid-row: auto;
+}
+
 .detail-chrome.no-collapse {
     --hc: 0;
     --header-cover: 120px;
+    /* Library: title → toolbar tighter than collapsing playlist chrome. */
+    gap: 0.5rem;
+}
+
+.detail-chrome.no-collapse .toolbar:not(.selection-bar) {
+    padding: 2px 0 0;
+}
+
+/* Library chrome → list: less air than the default page gap. */
+.container:has(> .detail-chrome.no-collapse) {
+    gap: 0.5rem;
 }
 
 /* Phone: Library title lives in MobileHeader. Drop the empty header slot,
@@ -77,18 +117,26 @@
     box-shadow: var(--shadow-cover);
 }
 
-/* Wraps the header cover so a spinner can sit over it while it is being set. */
+/* Wraps the header cover so a spinner can sit over it while it is being set.
+   Lock the box to --header-cover: the 120px CoverArt inside must not inflate
+   the flex/grid track via min-width:auto (left a gap beside the back button). */
 .playlist-header-cover-wrap {
     position: relative;
     flex-shrink: 0;
+    box-sizing: border-box;
     width: var(--header-cover, 120px);
     height: var(--header-cover, 120px);
+    min-width: var(--header-cover, 120px);
+    max-width: var(--header-cover, 120px);
     line-height: 0;
     overflow: hidden;
 }
 
-/* CoverArt / badges keep their intrinsic 120px size; scale to the wrap. */
+/* CoverArt stays 120px in layout; pull it out of flow and scale into the wrap. */
 .playlist-header-cover-wrap > :not(.playlist-header-cover-loading) {
+    position: absolute;
+    top: 0;
+    left: 0;
     transform: scale(calc(var(--header-cover, 120px) / 120px));
     transform-origin: top left;
 }
@@ -136,17 +184,21 @@
     color: var(--text);
     opacity: calc(0.7 * (1 - var(--hc, 0)));
     max-height: calc(1.25rem * (1 - var(--hc, 0)));
+    min-height: 0;
     overflow: hidden;
 }
 
 .playlist-name {
     margin: 0;
-    font-size: calc(1.6rem - 0.5rem * var(--hc, 0));
+    /* Fixed size + scale: animating font-size reflows text every scroll frame. */
+    font-size: 1.6rem;
     font-weight: 700;
     color: var(--text-h);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    transform: scale(calc(1 - 0.25 * var(--hc, 0)));
+    transform-origin: left center;
 }
 
 .playlist-name.editable {
@@ -155,7 +207,7 @@
 
 .playlist-name-input {
     font: inherit;
-    font-size: calc(1.6rem - 0.5rem * var(--hc, 0));
+    font-size: 1.6rem;
     font-weight: 700;
     padding: 0 6px;
     margin-left: -7px;
@@ -165,6 +217,8 @@
     color: var(--text-h);
     outline: none;
     min-width: 0;
+    transform: scale(calc(1 - 0.25 * var(--hc, 0)));
+    transform-origin: left center;
 }
 
 .playlist-summary {
@@ -172,6 +226,7 @@
     color: var(--text);
     opacity: calc(0.75 * (1 - var(--hc, 0)));
     max-height: calc(1.35rem * (1 - var(--hc, 0)));
+    min-height: 0;
     overflow: hidden;
 }
 
@@ -182,13 +237,17 @@
     margin-top: calc(0.25rem * (1 - var(--hc, 0)));
     opacity: calc(1 - var(--hc, 0));
     max-height: calc(6rem * (1 - var(--hc, 0)));
+    min-height: 0;
     overflow: hidden;
 }
 
+/* Fully drop collapsed chrome — max-height:0 still left a grid/flex band
+   (actions row under the title) when the page column went narrow on resize. */
 .detail-chrome.is-compact .playlist-kind,
 .detail-chrome.is-compact .playlist-summary,
 .detail-chrome.is-compact .playlist-actions,
 .detail-chrome.is-compact .group-crumbs {
+    display: none;
     pointer-events: none;
 }
 
@@ -215,67 +274,61 @@
 }
 
 /* Narrow page column (phone, or desktop with the side panel taking space):
-   name and summary beside the cover; actions under the whole header so they
-   do not stretch the column beside the cover. By the page's width, not the
-   window's (.container is the container). */
+   cover + info in one grid row. Avoid display:contents + multi-row cover spans —
+   those left an empty band under the title when kind/summary/actions collapsed. */
 @container page (max-width: 720px) {
     .playlist-header {
         display: grid;
         grid-template-columns: auto auto minmax(0, 1fr);
         column-gap: calc(0.75rem - 0.25rem * var(--hc, 0));
-        row-gap: calc(0.25rem * (1 - var(--hc, 0)));
+        row-gap: calc(0.35rem * (1 - var(--hc, 0)));
         align-items: center;
     }
 
     .playlist-back {
         grid-column: 1;
-        grid-row: 1 / 4;
-        align-self: start;
+        grid-row: 1;
+        align-self: center;
     }
 
     .playlist-header-cover-wrap {
         grid-column: 2;
-        grid-row: 1 / 4;
+        grid-row: 1;
     }
 
     .playlist-info {
-        display: contents;
-    }
-
-    .playlist-kind,
-    .group-crumbs,
-    .playlist-name,
-    .playlist-name-input,
-    .playlist-summary {
         grid-column: 3;
-    }
-
-    .playlist-kind,
-    .group-crumbs {
-        align-self: end;
-    }
-
-    .playlist-summary {
-        align-self: start;
+        grid-row: 1;
+        justify-content: center;
     }
 
     .playlist-name {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
-        font-size: calc(1.3rem - 0.2rem * var(--hc, 0));
+        font-size: 1.3rem;
         line-height: 1.25;
         white-space: normal;
         overflow-wrap: anywhere;
+        transform: scale(calc(1 - 0.12 * var(--hc, 0)));
+        transform-origin: left center;
+    }
+
+    .detail-chrome.is-compact .playlist-name {
+        -webkit-line-clamp: 1;
+        white-space: nowrap;
+        display: block;
     }
 
     .playlist-name-input {
-        font-size: calc(1.3rem - 0.2rem * var(--hc, 0));
+        font-size: 1.3rem;
+        transform: scale(calc(1 - 0.12 * var(--hc, 0)));
+        transform-origin: left center;
     }
 
+    /* Actions stay inside .playlist-info (flex), not a second grid row —
+       a dedicated actions row was the empty band under the title when collapsed. */
     .playlist-actions {
-        grid-column: 1 / -1;
-        grid-row: 4;
-        margin-top: calc(0.5rem * (1 - var(--hc, 0)));
+        margin-top: 0;
     }
 }

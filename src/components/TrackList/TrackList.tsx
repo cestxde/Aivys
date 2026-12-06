@@ -210,21 +210,72 @@ export const TrackList = ({
 		const root = rootRef.current;
 		const scroller = root?.closest<HTMLElement>(".track-list-wrapper");
 		if (!root || !scroller) return;
-		const update = () => {
-			const listTop = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-			const top = scroller.scrollTop - listTop;
-			const height = scroller.clientHeight;
-			setVisible(prev => (Math.abs(prev.top - top) < 1 && prev.height === height ? prev : { top, height }));
+
+		// Header collapse resizes the scroller every frame. Updating height there
+		// re-renders the virtual list on top of scroll work — defer height until
+		// scrolling settles; overscan covers the small stale-viewport window.
+		let offset = 0;
+		let scrollRaf = 0;
+		let heightDirty = false;
+		let scrolling = false;
+		let scrollIdle = 0;
+
+		const measureOffset = () => {
+			offset = root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
 		};
-		update();
-		scroller.addEventListener("scroll", update, { passive: true });
-		const resize = new ResizeObserver(update);
+
+		const commitScrollTop = () => {
+			scrollRaf = 0;
+			const top = scroller.scrollTop - offset;
+			setVisible(prev => (Math.abs(prev.top - top) < 1 ? prev : { ...prev, top }));
+		};
+
+		const commitHeight = () => {
+			measureOffset();
+			heightDirty = false;
+			const top = scroller.scrollTop - offset;
+			const height = scroller.clientHeight;
+			setVisible(prev => (
+				Math.abs(prev.top - top) < 1 && Math.abs(prev.height - height) < 1
+					? prev
+					: { top, height }
+			));
+		};
+
+		const onScroll = () => {
+			scrolling = true;
+			window.clearTimeout(scrollIdle);
+			scrollIdle = window.setTimeout(() => {
+				scrolling = false;
+				if (heightDirty) commitHeight();
+			}, 120);
+			if (!scrollRaf) scrollRaf = requestAnimationFrame(commitScrollTop);
+		};
+
+		const onScrollEnd = () => {
+			scrolling = false;
+			window.clearTimeout(scrollIdle);
+			if (heightDirty) commitHeight();
+		};
+
+		measureOffset();
+		commitHeight();
+		scroller.addEventListener("scroll", onScroll, { passive: true });
+		scroller.addEventListener("scrollend", onScrollEnd);
+		const resize = new ResizeObserver(() => {
+			heightDirty = true;
+			if (scrolling) return;
+			commitHeight();
+		});
 		resize.observe(scroller);
 		for (const child of scroller.children) {
 			if (child !== root) resize.observe(child);
 		}
 		return () => {
-			scroller.removeEventListener("scroll", update);
+			scroller.removeEventListener("scroll", onScroll);
+			scroller.removeEventListener("scrollend", onScrollEnd);
+			cancelAnimationFrame(scrollRaf);
+			window.clearTimeout(scrollIdle);
 			resize.disconnect();
 		};
 	}, []);

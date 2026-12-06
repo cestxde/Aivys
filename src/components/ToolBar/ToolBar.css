@@ -6,10 +6,13 @@
     width: 100%;
 }
 
-/* While the detail header collapses: hide sort and play/shuffle (they move up). */
+/* While the detail header collapses: hide sort and play/shuffle (they move up).
+   min-width: 0 is required — flex’s default min-width: auto keeps the invisible
+   buttons’ intrinsic width and leaves a blank gap beside the search/filter. */
 .detail-chrome .toolbar-section.left {
     opacity: calc(1 - var(--hc, 0));
     max-width: calc((1 - var(--hc, 0)) * 22rem);
+    min-width: 0;
     overflow: hidden;
     pointer-events: auto;
 }
@@ -17,28 +20,48 @@
 .detail-chrome .toolbar-section.right {
     opacity: calc(1 - var(--hc, 0));
     max-width: calc((1 - var(--hc, 0)) * 6rem);
+    min-width: 0;
     overflow: hidden;
     pointer-events: auto;
 }
 
+/* Drop sort/play from layout when compact. width:0 left a phantom flex-wrap
+   row under the search on narrow page columns (@container ≤600px). */
 .detail-chrome.is-compact .toolbar-section.left,
 .detail-chrome.is-compact .toolbar-section.right {
-    pointer-events: none;
+    display: none;
 }
 
-/* Desktop: collapsed toolbar is search-only and shorter. */
+/* Desktop: collapsed toolbar is search-only under the title. */
 .detail-chrome.is-compact .toolbar:not(.selection-bar) {
-    padding: 2px 0;
+    padding: 0;
     gap: 8px;
+    flex-wrap: nowrap;
+}
+
+.detail-chrome.is-compact .toolbar-section.center {
+    order: 0;
+    flex-basis: auto;
 }
 
 /* Phone: search lives in MobileHeader — collapse the empty toolbar via --hc
-   only (no display:none snap mid-collapse). SelectionBar stays visible. */
+   only (no display:none snap mid-collapse). SelectionBar stays visible.
+   Skip per-section max-width scrub: the whole bar fades, and dual layout
+   animations were thrashing WebView every scroll frame. */
 @media (max-width: 720px) {
     .detail-chrome .toolbar:not(.selection-bar) {
         max-height: calc(52px * (1 - var(--hc, 0)));
         opacity: calc(1 - var(--hc, 0));
         overflow: hidden;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .detail-chrome .toolbar-section.left,
+    .detail-chrome .toolbar-section.right {
+        max-width: none;
+        opacity: 1;
+        overflow: visible;
     }
 }
 
@@ -154,8 +177,16 @@
         gap: 8px;
     }
 
+    /* Beat .detail-chrome .toolbar-section.left { max-width: 22rem } so the
+       sort row can fill the line; margin-left:auto pins play/shuffle right. */
+    .detail-chrome .toolbar-section.left,
     .toolbar-section.left {
         flex: 1;
+        max-width: none;
+    }
+
+    .toolbar-section.right {
+        margin-left: auto;
     }
 
     .toolbar-section.center {

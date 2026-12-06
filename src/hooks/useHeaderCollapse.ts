@@ -1,11 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
-/** Desktop: ignore the first pixels so a tiny wheel tick does not half-collapse. */
-const COLLAPSE_START = 20;
+/**
+ * Desktop: past this offset one wheel notch is enough — collapse target is
+ * binary, but `--header-collapse` tweens so the chrome does not pop.
+ */
+const COLLAPSE_START_DESKTOP = 1;
 /** Phone: collapse from the first scroll pixel. */
 const COLLAPSE_START_PHONE = 0;
-/** Desktop: collapse finishes quickly after the dead zone (one deliberate scroll). */
-const COLLAPSE_RANGE = 44;
 /**
  * Phone: finger scrolls cover distance fast — stretch the range so the cover
  * and title track the finger instead of slamming shut in one flick.
@@ -16,19 +17,19 @@ const SCROLL_TOP_THRESHOLD = 240;
 /** Phone: wait this long after release / last scroll before snapping. */
 const SETTLE_IDLE_MS = 100;
 /** Phone: duration of the open/closed snap after settle. */
-const SNAP_MS = 200;
+const SNAP_MS = 180;
+/** Desktop: short tween when the binary open/closed target flips. */
+const DESKTOP_ANIM_MS = 150;
 /** Treat progress outside this band as already settled. */
 const SNAP_EPS = 0.02;
+/** Skip DOM writes when progress moves less than this (cuts style recalc). */
+const PROGRESS_EPS = 0.004;
 /** Scroll delta that counts as a clear direction for snap bias. */
 const DIR_EPS = 2;
-/** Discrete React `is-compact` flips near the end so mid-scroll avoids class thrash. */
+/** Discrete React `is-compact` flips near the end of the scrub / tween. */
 const COMPACT_AT = 0.92;
 
-/** Ease-in-out cubic: linger near 0/1, spend less time mid-collapse. */
-const easeInOutCubic = (t: number) =>
-	t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-/** Phone: respond immediately, soft-land into compact / snap. */
+/** Soft-land into compact / expand. */
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 export type HeaderCollapseOptions = {
@@ -46,7 +47,8 @@ export type HeaderCollapseOptions = {
  * Progress is applied as `--header-collapse` on `chromeRef` via the DOM so
  * scroll frames skip React. React only sees discrete `compact` / FAB flags.
  *
- * On phone, releasing mid-collapse snaps open or closed after a real finger lift.
+ * Desktop: binary target (one scroll past the top → compact); progress tweens.
+ * Phone: scrubbed range; releasing mid-collapse snaps open or closed after lift.
  */
 export const useHeaderCollapse = (
 	listRef: RefObject<HTMLElement | null>,
@@ -60,30 +62,36 @@ export const useHeaderCollapse = (
 	const snapRaf = useRef(0);
 	const settleTimer = useRef(0);
 	const snapping = useRef(false);
+	const animTarget = useRef<0 | 1 | null>(null);
 	const fingerDown = useRef(false);
 	const progressRef = useRef(0);
 	const lastTop = useRef(0);
 	const lastDelta = useRef(0);
-	const start = phone ? COLLAPSE_START_PHONE : COLLAPSE_START;
-	const range = phone ? COLLAPSE_RANGE_PHONE : COLLAPSE_RANGE;
-	const ease = phone ? easeOutCubic : easeInOutCubic;
+	const fabRef = useRef(false);
+	const start = phone ? COLLAPSE_START_PHONE : COLLAPSE_START_DESKTOP;
+	const range = COLLAPSE_RANGE_PHONE;
 
 	const progressFromTop = useCallback(
 		(top: number) => {
 			if (!enabled) return 0;
-			const linear = Math.min(1, Math.max(0, (top - start) / range));
-			return ease(linear);
+			// Desktop: one scroll past the top → compact target (animated separately).
+			if (!phone) return top > start ? 1 : 0;
+			// Linear scrub — easeOut on the scroll mapping made early frames jump
+			// harder (more layout work per pixel) on weak WebViews.
+			return Math.min(1, Math.max(0, (top - start) / range));
 		},
-		[enabled, start, range, ease],
+		[enabled, phone, start, range],
 	);
 
 	/** Imperative CSS var + rare React compact flip — safe to call every frame. */
 	const applyProgress = useCallback(
-		(next: number) => {
-			progressRef.current = next;
+		(next: number, force = false) => {
+			const clamped = next <= 0 ? 0 : next >= 1 ? 1 : next;
+			if (!force && Math.abs(clamped - progressRef.current) < PROGRESS_EPS) return;
+			progressRef.current = clamped;
 			const node = chromeRef?.current;
-			if (node) node.style.setProperty("--header-collapse", String(next));
-			const nextCompact = enabled && next > COMPACT_AT;
+			if (node) node.style.setProperty("--header-collapse", String(clamped));
+			const nextCompact = enabled && clamped > COMPACT_AT;
 			setCompact((prev) => (prev === nextCompact ? prev : nextCompact));
 		},
 		[chromeRef, enabled],
@@ -91,24 +99,68 @@ export const useHeaderCollapse = (
 
 	const syncFab = (top: number) => {
 		const show = top > SCROLL_TOP_THRESHOLD;
-		setShowScrollTop((prev) => (prev === show ? prev : show));
+		if (show === fabRef.current) return;
+		fabRef.current = show;
+		setShowScrollTop(show);
 	};
 
 	const cancelSnap = useCallback(() => {
 		snapping.current = false;
+		animTarget.current = null;
 		cancelAnimationFrame(snapRaf.current);
 		snapRaf.current = 0;
 	}, []);
 
+	/** Tween `--header-collapse` only (desktop open/close; phone settle uses snapTo). */
+	const animateProgressTo = useCallback(
+		(target: 0 | 1) => {
+			if (Math.abs(progressRef.current - target) < SNAP_EPS) {
+				applyProgress(target, true);
+				snapping.current = false;
+				animTarget.current = target;
+				return;
+			}
+			if (snapping.current && animTarget.current === target) return;
+			cancelSnap();
+			animTarget.current = target;
+			snapping.current = true;
+			const from = progressRef.current;
+			const duration = phone ? SNAP_MS : DESKTOP_ANIM_MS;
+			const t0 = performance.now();
+			const step = (now: number) => {
+				const t = Math.min(1, (now - t0) / duration);
+				const e = easeOutCubic(t);
+				applyProgress(from + (target - from) * e);
+				if (t < 1) {
+					snapRaf.current = requestAnimationFrame(step);
+					return;
+				}
+				snapping.current = false;
+				animTarget.current = target;
+				applyProgress(target, true);
+			};
+			snapRaf.current = requestAnimationFrame(step);
+		},
+		[cancelSnap, applyProgress, phone],
+	);
+
 	const syncFromScroll = useCallback(() => {
 		const el = listRef.current;
-		if (!el || snapping.current) return;
+		if (!el) return;
+		// Phone settle owns scrollTop while snapping; desktop may redirect the tween.
+		if (phone && snapping.current) return;
 		const top = el.scrollTop;
 		lastDelta.current = top - lastTop.current;
 		lastTop.current = top;
-		applyProgress(progressFromTop(top));
+		const target = progressFromTop(top);
+		if (!phone) {
+			animateProgressTo(target as 0 | 1);
+			syncFab(top);
+			return;
+		}
+		applyProgress(target);
 		syncFab(top);
-	}, [listRef, progressFromTop, applyProgress]);
+	}, [listRef, phone, progressFromTop, animateProgressTo, applyProgress]);
 
 	const snapTo = useCallback(
 		(target: 0 | 1) => {
@@ -119,29 +171,31 @@ export const useHeaderCollapse = (
 			const fromTop = el.scrollTop;
 			const toTop = target === 1 ? start + range : start;
 			if (Math.abs(fromProgress - target) < SNAP_EPS && Math.abs(fromTop - toTop) < 1) {
-				applyProgress(target);
+				applyProgress(target, true);
 				el.scrollTop = toTop;
 				lastTop.current = toTop;
 				lastDelta.current = 0;
 				syncFab(toTop);
 				return;
 			}
+			animTarget.current = target;
 			snapping.current = true;
 			const t0 = performance.now();
 			const step = (now: number) => {
 				const t = Math.min(1, (now - t0) / SNAP_MS);
 				const e = easeOutCubic(t);
-				const prog = fromProgress + (target - fromProgress) * e;
-				const top = fromTop + (toTop - fromTop) * e;
-				applyProgress(prog);
-				el.scrollTop = top;
-				lastTop.current = top;
+				applyProgress(fromProgress + (target - fromProgress) * e);
+				// Drive scroll without reading layout; TrackList defers height work
+				// while scrolling so this should not re-render the virtual window.
+				el.scrollTop = fromTop + (toTop - fromTop) * e;
+				lastTop.current = el.scrollTop;
 				if (t < 1) {
 					snapRaf.current = requestAnimationFrame(step);
 					return;
 				}
 				snapping.current = false;
-				applyProgress(target);
+				animTarget.current = target;
+				applyProgress(target, true);
 				el.scrollTop = toTop;
 				lastTop.current = toTop;
 				lastDelta.current = 0;
@@ -186,7 +240,7 @@ export const useHeaderCollapse = (
 		if (!el) return;
 
 		const onScroll = () => {
-			if (snapping.current) {
+			if (phone && snapping.current) {
 				if (!fingerDown.current) return;
 				cancelSnap();
 			}
@@ -248,7 +302,7 @@ export const useHeaderCollapse = (
 			cancelSnap();
 			window.clearTimeout(settleTimer.current);
 		};
-	}, [listRef, syncFromScroll, scheduleSettle, settle, cancelSnap]);
+	}, [listRef, phone, syncFromScroll, scheduleSettle, settle, cancelSnap]);
 
 	return { compact, showScrollTop };
 };
