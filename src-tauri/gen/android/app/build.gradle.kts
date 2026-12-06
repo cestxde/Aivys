@@ -42,6 +42,10 @@ android {
     }
     buildTypes {
         getByName("debug") {
+            // Separate id so debug installs beside the Play/release build.
+            resValue("string", "app_name", "Aivys Debug")
+            resValue("string", "main_activity_title", "Aivys Debug")
+            resValue("string", "widget_name", "Aivys Debug player")
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             isDebuggable = true
             isJniDebuggable = true
@@ -90,3 +94,8 @@ dependencies {
 }
 
 apply(from = "tauri.build.gradle.kts")
+
+// Keep after `tauri.build.gradle.kts`: some Tauri/android passes rewrite the
+// debug block above and drop applicationIdSuffix. Re-apply so debug can sit
+// beside the release install (com.aivys.app.debug vs com.aivys.app).
+android.buildTypes.getByName("debug").applicationIdSuffix = ".debug"
