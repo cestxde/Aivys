@@ -24,6 +24,7 @@ import type { SleepTimer } from "../../hooks/useSleepTimer";
 import "./MobilePlayer.css";
 import { useNowPlayingSwipe } from "./useNowPlayingSwipe";
 import { NowPlayingNeighbour } from "./NowPlayingNeighbour";
+import { useVerticalPlayerDrag } from "./useVerticalPlayerDrag";
 
 interface NowPlayingProps {
     track: Track;
@@ -40,6 +41,15 @@ interface NowPlayingProps {
     /** Tracks after the current one, on the queue button. */
     upcoming: number;
     onClose: () => void;
+    /**
+     * While the sheet is being dragged open from the mini player (or settling),
+     * parent-driven transform — skips the enter keyframe and collapse drag.
+     */
+    sheetStyle?: CSSProperties;
+    /** False while an expand gesture owns the sheet. */
+    collapseEnabled?: boolean;
+    /** Opened via drag sheet — do not replay the enter keyframe. */
+    skipEnter?: boolean;
     onTogglePlay: () => void;
     onPrev: () => void;
     onNext: () => void;
@@ -102,10 +112,19 @@ export const NowPlaying = (props: NowPlayingProps) => {
         props.next ? () => { setSwipeEpoch(n => n + 1); props.onNext(); } : null,
         props.previous ? () => { setSwipeEpoch(n => n + 1); props.onSwipePrevious(); } : null,
     );
+    const collapse = useVerticalPlayerDrag({
+        commitAxis: "down",
+        onCommit: props.onClose,
+        enabled: props.collapseEnabled !== false && !props.sheetStyle,
+        visual: "element",
+        ignore: "button, a, input, textarea, .seek-container, .context-menu, .now-playing-tags",
+    });
     const tint = useCoverColor(track.coverPath);
     const tintStyle = {
         // No cover: a dull gray wash, not the bright accent.
         "--cover-tint": tint ? rgbCss(tint) : "var(--border)",
+        ...props.sheetStyle,
+        ...collapse.style,
     } as CSSProperties;
 
     const tagsMenu: MenuEntry[] = [
@@ -152,10 +171,11 @@ export const NowPlaying = (props: NowPlayingProps) => {
 
     return (
         <div
-            className={`now-playing ${tagsOpen ? "tags-open" : ""}`}
+            className={`now-playing ${tagsOpen ? "tags-open" : ""} ${props.skipEnter ? "no-enter" : ""}`}
             role="dialog"
             aria-label={t("player.nowPlaying")}
             style={tintStyle}
+            {...collapse.handlers}
         >
             <div className="now-playing-header">
                 <button className="now-playing-icon" title={t("common.close")} onClick={props.onClose}>

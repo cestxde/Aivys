@@ -1,7 +1,9 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ContextMenu } from "../components/ContextMenu/ContextMenu";
 import { CoverCropDialog } from "../components/CoverCropDialog/CoverCropDialog";
 import { MiniPlayer } from "../components/MobilePlayer/MiniPlayer";
 import { NowPlaying, PhoneSheet } from "../components/MobilePlayer/NowPlaying";
+import { PLAYER_SHEET_EASE, PLAYER_SHEET_MS } from "../components/MobilePlayer/useVerticalPlayerDrag";
 import { PlayerBar } from "../components/PlayerBar/PlayerBar";
 import { t } from "../i18n";
 import { artistKey, groupCovers } from "../utils/groups";
@@ -47,6 +49,69 @@ export function LibraryPlayerChrome(props: LibraryAppShellProps) {
 		menu, closeMenu, eq, settings, updateSettings, nowPlayingMenu, artistsByKey,
 	} = props;
 
+	/** Drag-up from the mini bar: full player as a sheet (`y` = translateY, 0 = open). */
+	const [expandSheet, setExpandSheet] = useState<{ y: number; animated: boolean } | null>(null);
+	/** After a drag-open, skip `now-playing-in` so the sheet does not restart. */
+	const [skipEnter, setSkipEnter] = useState(false);
+	const expandTimer = useRef<number | null>(null);
+	const expandSheetRef = useRef(expandSheet);
+	expandSheetRef.current = expandSheet;
+	useEffect(() => () => {
+		if (expandTimer.current != null) window.clearTimeout(expandTimer.current);
+	}, []);
+
+	const sheetHeight = () => window.innerHeight || 1;
+
+	const onExpandPull = (offset: number, animated: boolean) => {
+		const h = sheetHeight();
+		// Ignore finger wobble — mounting NowPlaying for a 2px twitch is costly.
+		if (offset > 0 && offset < 28 && !expandSheetRef.current) return;
+		if (offset <= 0) {
+			if (!expandSheetRef.current) return;
+			// Cancel settle: slide back down, then unmount.
+			setExpandSheet({ y: h, animated });
+			if (animated) {
+				if (expandTimer.current != null) window.clearTimeout(expandTimer.current);
+				expandTimer.current = window.setTimeout(() => {
+					expandTimer.current = null;
+					setExpandSheet(null);
+				}, PLAYER_SHEET_MS);
+			} else {
+				setExpandSheet(null);
+			}
+			return;
+		}
+		if (expandTimer.current != null) {
+			window.clearTimeout(expandTimer.current);
+			expandTimer.current = null;
+		}
+		const y = Math.max(0, h - offset);
+		const prev = expandSheetRef.current;
+		if (prev && prev.y === y && prev.animated === animated) return;
+		setExpandSheet({ y, animated });
+	};
+
+	const onExpandCommit = () => {
+		if (expandTimer.current != null) window.clearTimeout(expandTimer.current);
+		setExpandSheet({ y: 0, animated: true });
+		setSkipEnter(true);
+		setNowPlayingOpen(true);
+		expandTimer.current = window.setTimeout(() => {
+			expandTimer.current = null;
+			// Keep skipEnter until close — flipping it off would replay now-playing-in.
+			setExpandSheet(null);
+		}, PLAYER_SHEET_MS);
+	};
+
+	const sheetStyle: CSSProperties | undefined = expandSheet
+		? {
+				transform: `translateY(${expandSheet.y}px)`,
+				transition: expandSheet.animated
+					? `transform ${PLAYER_SHEET_MS}ms ${PLAYER_SHEET_EASE}`
+					: "none",
+			}
+		: undefined;
+
 	const openNowPlayingMenu = (x: number, y: number) => {
 		if (!currentTrack) return;
 		setMenu({
@@ -68,9 +133,12 @@ export function LibraryPlayerChrome(props: LibraryAppShellProps) {
 							onPrev={onPrev}
 							onNext={onNext}
 							onOpen={() => setNowPlayingOpen(true)}
+							expandEnabled={!nowPlayingOpen && !phonePanel}
+							onExpandPull={onExpandPull}
+							onExpandCommit={onExpandCommit}
 						/>
 					)}
-					{currentTrack && nowPlayingOpen && (
+					{currentTrack && (nowPlayingOpen || expandSheet) && (
 						<NowPlaying
 							track={currentTrack}
 							previous={queue.order.length > 1 ? queue.order[(queue.index - 1 + queue.order.length) % queue.order.length] : null}
@@ -82,7 +150,14 @@ export function LibraryPlayerChrome(props: LibraryAppShellProps) {
 							isShuffle={isShuffle}
 							repeatMode={repeatMode}
 							upcoming={Math.max(0, queue.order.length - queue.index - 1)}
-							onClose={() => setNowPlayingOpen(false)}
+							onClose={() => {
+								setExpandSheet(null);
+								setSkipEnter(false);
+								setNowPlayingOpen(false);
+							}}
+							sheetStyle={sheetStyle}
+							collapseEnabled={nowPlayingOpen && !expandSheet}
+							skipEnter={skipEnter || !!expandSheet}
 							onTogglePlay={togglePlay}
 							onPrev={onPrev}
 							onNext={onNext}

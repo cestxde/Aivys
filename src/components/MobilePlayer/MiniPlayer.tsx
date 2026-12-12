@@ -9,6 +9,7 @@ import { useCoverColor } from "../../hooks/useCoverColor";
 import { rgbCss } from "../../utils/coverColor";
 import { t } from "../../i18n";
 import "./MobilePlayer.css";
+import { useVerticalPlayerDrag } from "./useVerticalPlayerDrag";
 
 interface MiniPlayerProps {
     track: Track;
@@ -16,17 +17,45 @@ interface MiniPlayerProps {
     onTogglePlay: () => void;
     onPrev: () => void;
     onNext: () => void;
-    /** Opens the full-screen player (a tap beside the buttons). */
+    /** Tap (or a settled expand) opens the full-screen player. */
     onOpen: () => void;
+    /** False while the full player covers this bar. */
+    expandEnabled?: boolean;
+    /**
+     * Drag-up pull in px (how far the sheet has been drawn). `animated` while
+     * the sheet settles closed on cancel. The mini bar itself does not move.
+     */
+    onExpandPull?: (offset: number, animated: boolean) => void;
+    /** Threshold reached — finish sliding the sheet open. */
+    onExpandCommit?: () => void;
 }
 
 /**
  * Phones: the player as a bar at the bottom, over the end of the list (which
- * scrolls on under it), the full player behind a tap.
+ * scrolls on under it). A tap or a drag-up opens the full player as a sheet
+ * that slides over this bar (the bar stays put).
  */
-export const MiniPlayer = ({ track, isPlaying, onTogglePlay, onPrev, onNext, onOpen }: MiniPlayerProps) => {
+export const MiniPlayer = ({
+    track,
+    isPlaying,
+    onTogglePlay,
+    onPrev,
+    onNext,
+    onOpen,
+    expandEnabled = true,
+    onExpandPull,
+    onExpandCommit,
+}: MiniPlayerProps) => {
     const artist = displayArtists(track);
     const tint = useCoverColor(track.coverPath);
+    const expand = useVerticalPlayerDrag({
+        commitAxis: "up",
+        onCommit: () => (onExpandCommit ?? onOpen)(),
+        ignore: ".mini-player-button",
+        enabled: expandEnabled,
+        visual: "external",
+        onOffsetChange: onExpandPull,
+    });
     const tintStyle = {
         // No cover: a dull gray wash, not the bright accent.
         "--cover-tint": tint ? rgbCss(tint) : "var(--border)",
@@ -39,6 +68,7 @@ export const MiniPlayer = ({ track, isPlaying, onTogglePlay, onPrev, onNext, onO
             onClick={onOpen}
             onKeyDown={(e) => e.key === "Enter" && onOpen()}
             style={tintStyle}
+            {...expand.handlers}
         >
             <TrackCrossfade contentKey={track.path} className="mini-player-crossfade">
                 <>

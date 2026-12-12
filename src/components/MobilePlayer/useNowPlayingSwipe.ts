@@ -15,9 +15,10 @@ export const useNowPlayingSwipe = (onNext: (() => void) | null, onPrevious: (() 
 
 	const onPointerDown = (e: PointerEvent<HTMLElement>) => {
 		if (e.button !== 0 || settling.current) return;
+		// Clear a stale suppress — touch often skips the click after a swipe.
+		swiped.current = false;
 		start.current = { x: e.clientX, y: e.clientY, id: e.pointerId, horizontal: null };
 		last.current = { x: e.clientX, time: e.timeStamp, speed: 0 };
-		swiped.current = false;
 	};
 
 	const onPointerMove = (e: PointerEvent<HTMLElement>) => {
@@ -34,7 +35,6 @@ export const useNowPlayingSwipe = (onNext: (() => void) | null, onPrevious: (() 
 			}
 			e.currentTarget.setPointerCapture(e.pointerId);
 			setWidth(e.currentTarget.offsetWidth || 1);
-			swiped.current = true;
 			setAnimated(false);
 		}
 		const elapsed = e.timeStamp - last.current.time;
@@ -61,6 +61,9 @@ export const useNowPlayingSwipe = (onNext: (() => void) | null, onPrevious: (() 
 		const from = start.current;
 		start.current = null;
 		if (!from?.horizontal) return;
+		// Only suppress the click that belongs to this swipe, briefly.
+		swiped.current = true;
+		window.setTimeout(() => { swiped.current = false; }, 80);
 		const panelWidth = e.currentTarget.offsetWidth;
 		const dx = e.clientX - from.x;
 		const go = dx < 0 ? onNext : onPrevious;
@@ -74,7 +77,11 @@ export const useNowPlayingSwipe = (onNext: (() => void) | null, onPrevious: (() 
 	};
 
 	const onPointerCancel = () => {
-		if (start.current?.horizontal) settle(0);
+		if (start.current?.horizontal) {
+			swiped.current = true;
+			window.setTimeout(() => { swiped.current = false; }, 80);
+			settle(0);
+		}
 		start.current = null;
 	};
 

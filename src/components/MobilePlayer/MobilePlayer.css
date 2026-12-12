@@ -5,6 +5,7 @@
    under the navigation bar; the pages' scrolling keeps room for it
    (--mini-player-space, in App.css). */
 .mini-player {
+    touch-action: pan-x;
     position: fixed;
     left: 0;
     right: 0;
@@ -110,6 +111,7 @@
 
 .now-playing {
     transition: --cover-tint 0.55s ease;
+    touch-action: none;
     background:
         radial-gradient(
             ellipse 90% 70% at 50% 28%,
@@ -118,6 +120,10 @@
         ),
         linear-gradient(to bottom, var(--bg) 30%, color-mix(in srgb, var(--cover-tint, var(--border)) 28%, var(--bg)));
     animation: now-playing-in 0.2s ease-out;
+}
+
+.now-playing.no-enter {
+    animation: none;
 }
 
 @keyframes now-playing-in {
