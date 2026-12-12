@@ -58,12 +58,13 @@ const TRACK_HIDDEN: &str = "CREATE TABLE IF NOT EXISTS track_hidden (
 /// Bump on any schema change. A database with another version is deleted and
 /// rebuilt from scratch: it only holds rebuildable data, so no migrations.
 /// Also bump when the event vocabulary changes, so journals are re-ingested,
-/// or when reading tags changes, so files are read again (9: `listen` events;
+/// or when reading tags changes, so files are read again (10: keep Latin-1
+/// symbols like ² out of CP1251 mojibake repair; 9: `listen` events;
 /// 8: writing-system bitmask on tracks; 7: the album's track total; 6: raw
 /// artist tags kept, artists derived from them by the library's rules; 4 and
 /// 5 were development builds). `track_artist_links` is additive (see
 /// `TRACK_ARTIST_LINKS`), not a schema bump.
-const SCHEMA_VERSION: i32 = 9;
+const SCHEMA_VERSION: i32 = 10;
 
 const SCHEMA: &str = "
 CREATE TABLE meta (
