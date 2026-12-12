@@ -76,6 +76,7 @@ conform to this spec. Changes to a shipped field are a `schemaVersion` bump.
       <deviceId>.json           # optional per-device descriptor (§7)
     tags.json                   # user-defined colored tag definitions (§8.3)
     pins.json                   # playlists, albums, artists, tags pinned to the top (§8.7)
+    favorites.json              # favorited entities (not tracks; tracks use events) (§8.9)
     covers.json                 # covers chosen for albums and artists (§8.8)
     covers/
       <uuid>.<ext>              # their images (§8.8)
@@ -299,7 +300,7 @@ device appends **only to its own file**; all devices read **all** files in
 | `complete`   | —           | played to (near) end |
 | `listen`     | `value` (seconds ≥ 1) | wall-clock time spent listening; chunks may be appended periodically |
 | `rating`     | `value` (0–5) | explicit rating change; `0` clears |
-| `favorite`   | —           | track added to favorites |
+| `favorite`   | —           | track added to favorites (entities use `favorites.json`, §8.9) |
 | `unfavorite` | —           | track removed from favorites |
 | `tag`        | `tagId`     | user tag assigned to track |
 | `untag`      | `tagId`     | user tag removed from track |
@@ -658,6 +659,8 @@ pinned.
   current order.
 - **Merge strategy:** union by `kind` + `key`; for a pin on both sides the
   entry with the greater `updatedAt` wins as a whole (including `deletedAt`).
+- Independent of entity favorites (`favorites.json`, §8.9): pinning a playlist
+  does not favorite it, and vice versa.
 
 ### 8.8 `covers.json` — album and artist covers
 
@@ -689,6 +692,42 @@ was chosen.
   is left in `covers/` (an image may sync before the entry referring to it,
   so images no entry names are not swept).
 
+### 8.9 `favorites.json` — favorited entities
+
+Playlists, albums, artists, tags, genres, years, album artists and folders
+the user marked as favorites. Shared by all devices of the library; a missing
+file means nothing is favorited this way.
+
+**Track** favorites are **not** stored here — they remain `favorite` /
+`unfavorite` events in the per-device journals (§8.2). This file is only for
+library entities.
+
+```json
+{
+  "schemaVersion": 1,
+  "items": [
+    { "kind": "playlist", "key": "3f2a...uuid", "favoritedAt": 1730000000, "updatedAt": 1730000000, "deletedAt": null },
+    { "kind": "artist", "key": "radiohead", "favoritedAt": 1730000100, "updatedAt": 1730000100, "deletedAt": null },
+    { "kind": "folder", "key": "Artist/Album", "favoritedAt": 1730000200, "updatedAt": 1730000200, "deletedAt": null }
+  ],
+  "updatedAt": 1730000200
+}
+```
+
+- `kind` ∈ `{ "playlist", "album", "artist", "tag", "genre", "year",
+  "albumArtist", "folder" }`; one entry per `kind` + `key`.
+- `key`: a playlist's or tag's `id`; an artist's / album artist's / genre's
+  name trimmed and in lower case; a year as its string (e.g. `"2007"`); an
+  album as in `pins.json` (§8.7); a folder as its relative path under the
+  library root (`""` is the library root itself).
+- Unfavoriting sets `deletedAt` (tombstone) and `updatedAt`; favoriting again
+  clears it and sets a new `favoritedAt`. An entry for something that no
+  longer exists is ignored when resolving the Favorites hub.
+- Independent of `pins.json` (§8.7): a pinned playlist is not necessarily
+  favorited.
+- **Merge strategy:** union by `kind` + `key`; for an item on both sides the
+  entry with the greater `updatedAt` wins as a whole (including `deletedAt`).
+
 ---
 
 ## 9. Covers
@@ -715,9 +754,10 @@ was chosen.
   practical, then `rename` over the target. (See existing `save_added_at` in
   `library.rs` for the pattern.)
 - **Read-modify-write of shared files** (`library.json`, `tags.json`,
-  playlists, `added-at.json`) MUST re-read the file from disk immediately
-  before writing and apply the change to that fresh copy, because the sync
-  tool may have replaced it while the app was running.
+  `pins.json`, `favorites.json`, `covers.json`, playlists, `added-at.json`)
+  MUST re-read the file from disk immediately before writing and apply the
+  change to that fresh copy, because the sync tool may have replaced it while
+  the app was running.
 - Event journals are opened in append mode; a single line is one write. A
   partial last line (from a crash or a sync mid-transfer) is ignored on read
   and is not counted; the next append starts on a new line.
@@ -733,7 +773,8 @@ e.g. `3b2e….sync-conflict-20261023-120000-ABC1234.json` next to
 `3b2e….json`.
 
 With per-device journals, conflicts are expected only for the shared files
-(`library.json`, `tags.json`, playlists, `added-at.json`), and rarely.
+(`library.json`, `tags.json`, `pins.json`, `favorites.json`, `covers.json`,
+playlists, `added-at.json`), and rarely.
 
 The app handles them **at startup and whenever it notices a change in
 `.aivys/`** (file watcher, or a rescan before a write):
@@ -743,6 +784,9 @@ The app handles them **at startup and whenever it notices a change in
 2. **Merge per entity type** using the strategies in §8:
    - `library.json` → LWW by `updatedAt`.
    - `tags.json` → union by tag id, per-tag LWW by `updatedAt`.
+   - `pins.json` → union by `kind` + `key`, per-item LWW by `updatedAt`.
+   - `favorites.json` → union by `kind` + `key`, per-item LWW by `updatedAt`.
+   - `covers.json` → union by `kind` + `key`, per-item LWW by `updatedAt`.
    - `playlists/*.json` (manual) → union items by id, removal wins, order from
      the newer document.
    - `playlists/*.json` (smart) and playlist tombstones → LWW by `updatedAt`.
@@ -820,10 +864,13 @@ Decisions taken (v1):
 5. **Covers.** Track art from tag metadata (cache not synced). **Playlist
    covers** stored at `.aivys/playlists/covers/<id>.<ext>` and referenced by
    the playlist `cover` field. No per-track cover override.
-6. **Per-device event journals.** Plays, ratings, favorites and tag
+6. **Per-device event journals.** Plays, ratings, **track** favorites and tag
    assignments are events in `events/<deviceId>.jsonl`, one writer per file,
-   merged at read time. Replaces `favorites.json`, `tags.json#assignments` and
-   the shared `stats/plays.jsonl`.
+   merged at read time. Replaces the old track-level `favorites.json`,
+   `tags.json#assignments` and the shared `stats/plays.jsonl`. **Entity**
+   favorites (playlists, albums, artists, …) later reuse the filename
+   `favorites.json` with a different schema (§8.9); they are not journal
+   events.
 7. **Deletions are explicit.** Events (`unfavorite`, `untag`) for per-track
    state; tombstones (`deletedAt`, `removedAt`) for shared entities.
 8. **`deviceId` is app-generated** (UUID v4 in app-data), regenerated
@@ -848,6 +895,11 @@ Still open (to settle before Iteration 1, non-blocking):
 
 ## 15. Change log
 
+- **v1 (draft, rev 7)** — entity favorites in `.aivys/favorites.json` (§8.9):
+  playlists, albums, artists, tags, genres, years, album artists, folders;
+  tombstones; merge by `kind`+`key` LWW. Clarifies that journal
+  `favorite`/`unfavorite` remain track-only; pin ≠ favorite. Conflict /
+  RMW lists include `pins.json`, `favorites.json`, `covers.json`.
 - **v1 (draft, rev 6)** — `artistLink` / `artistUnlink` events; `tagId` holds
   the artist display name. Derived `linkedArtists` merges into artist grouping
   and navigation without changing file tags (§8.2).
@@ -859,8 +911,9 @@ Still open (to settle before Iteration 1, non-blocking):
 - **v1 (draft, rev 3)** — sync model for multi-device statistics:
   - Per-device append-only journals `events/<deviceId>.jsonl` for `play`,
     `complete`, `rating`, `favorite`/`unfavorite`, `tag`/`untag`; total event
-    order and derived-state rules (§8.2). Removed `favorites.json`,
-    `tags.json#assignments` and `stats/plays.jsonl`.
+    order and derived-state rules (§8.2). Removed track-level
+    `favorites.json`, `tags.json#assignments` and `stats/plays.jsonl`
+    (entity `favorites.json` returned later; see rev 7).
   - Tombstones: `deletedAt` on playlists and tag definitions, `removedAt` on
     manual playlist items; per-tag `updatedAt`; "removal wins" for items.
   - `deviceId` generated by the app; regeneration on shared-id conflict;
