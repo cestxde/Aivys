@@ -295,6 +295,7 @@ export const en = {
     "toolbar.shuffleAll": "Shuffle all",
     "toolbar.sortBy": "Sort by",
     "toolbar.groupSections": "Group into sections",
+    "toolbar.showExtraInfo": "Show extra info",
     "toolbar.relevance": "Relevance",
     "toolbar.relevanceHint": "Search results are sorted by relevance",
     "toolbar.sortAndDisplay": "Sort and display",

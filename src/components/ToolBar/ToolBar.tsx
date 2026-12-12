@@ -24,6 +24,9 @@ interface ToolbarProps {
     onSortChange: (sort: ViewSort) => void;
     display: ListDisplay;
     onDisplayChange: (display: ListDisplay) => void;
+    /** Gray sort key beside each track in inline mode. */
+    showHints: boolean;
+    onShowHintsChange: (show: boolean) => void;
     /** The current order can be split into sections. */
     canGroup: boolean;
     /** While searching, results are in relevance order. */
@@ -56,6 +59,8 @@ export const Toolbar = ({
     onSortChange,
     display,
     onDisplayChange,
+    showHints,
+    onShowHintsChange,
     canGroup,
     sortDisabled = false,
     onShuffleAll,
@@ -91,6 +96,14 @@ export const Toolbar = ({
             icon: check(canGroup && display === "sections"),
             disabled: !canGroup,
             onSelect: () => onDisplayChange(display === "sections" ? "inline" : "sections"),
+        },
+        {
+            kind: "item",
+            label: t("toolbar.showExtraInfo"),
+            icon: check(showHints),
+            // Only applies in the flat list; sections already show the key as headings.
+            disabled: display === "sections",
+            onSelect: () => onShowHintsChange(!showHints),
         },
     ];
     const direction = directionLabel(sort, defaultLabel ?? "");

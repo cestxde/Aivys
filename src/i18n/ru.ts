@@ -310,6 +310,7 @@ export const ru: Record<MessageKey, Message> = {
     "toolbar.shuffleAll": "Перемешать всё",
     "toolbar.sortBy": "Сортировка",
     "toolbar.groupSections": "Группировать по разделам",
+    "toolbar.showExtraInfo": "Показывать доп. информацию",
     "toolbar.relevance": "По релевантности",
     "toolbar.relevanceHint": "Результаты поиска отсортированы по релевантности",
     "toolbar.sortAndDisplay": "Сортировка и вид",

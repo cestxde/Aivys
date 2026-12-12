@@ -223,6 +223,8 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 					onSortChange={handleSortChange}
 					display={listDisplay}
 					onDisplayChange={(display) => viewSorts.setDisplay(sortScope ?? "playlist", display)}
+					showHints={viewSorts.showHints}
+					onShowHintsChange={viewSorts.setShowHints}
 					canGroup={rowSection !== null}
 					sortDisabled={isSearching || sortLocked}
 					onShuffleAll={handleShuffleView}
@@ -265,7 +267,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						activePath={activePath}
 						looseFromIndex={looseFromIndex}
 						sectionOf={!isSearching && listDisplay === "sections" ? rowSection : null}
-						hintOf={!isSearching && listDisplay === "inline" ? rowHint : null}
+						hintOf={!isSearching && listDisplay === "inline" && viewSorts.showHints ? rowHint : null}
 						numberOf={!isSearching && viewSort.field === "default" ? albumNumber : null}
 						emptyText={emptyText}
 						onPlay={(track) => {

@@ -43,6 +43,7 @@ const DEFAULTS: Record<SortScope, ViewSort> = {
 // Device-local view preferences; a failing storage just means no memory.
 const SORTS_KEY = "aivys.sorts";
 const DISPLAY_KEY = "aivys.listDisplays";
+const HINTS_KEY = "aivys.showSortHints";
 // Before each view had its own: one for all, now what a view starts with.
 const OLD_DISPLAY_KEY = "aivys.listDisplay";
 
@@ -94,10 +95,22 @@ const save = (key: string, value: string) => {
     }
 };
 
+const loadShowHints = (): boolean => {
+    try {
+        const stored = localStorage.getItem(HINTS_KEY);
+        if (stored === null) return true;
+        return stored !== "0" && stored !== "false";
+    } catch {
+        return true;
+    }
+};
+
 /** The remembered sort of every scope, and how each view displays its sorted list. */
 export const useViewSorts = () => {
     const [sorts, setSorts] = useState(loadSorts);
     const [displays, setDisplays] = useState(loadDisplays);
+    /** Gray sort key beside each row in inline mode (off when grouped into sections). */
+    const [showHints, setShowHintsState] = useState(loadShowHints);
 
     const setSort = useCallback((scope: SortScope, sort: ViewSort) => {
         setSorts(prev => {
@@ -120,5 +133,10 @@ export const useViewSorts = () => {
         });
     }, []);
 
-    return { sorts, setSort, displayOf, setDisplay };
+    const setShowHints = useCallback((next: boolean) => {
+        setShowHintsState(next);
+        save(HINTS_KEY, next ? "1" : "0");
+    }, []);
+
+    return { sorts, setSort, displayOf, setDisplay, showHints, setShowHints };
 };
