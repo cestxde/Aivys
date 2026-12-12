@@ -74,7 +74,44 @@ pub extern "system" fn Java_com_aivys_app_MainActivity_openWindow(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default()
+    // Desktop debug gets its own identifier so its single-instance lock (and
+    // app data) do not collide with a release build — same idea as Android's
+    // `.debug` package suffix.
+    #[cfg(all(
+        not(any(target_os = "android", target_os = "ios")),
+        debug_assertions
+    ))]
+    let context = {
+        let mut context = tauri::generate_context!();
+        let id = context.config().identifier.clone();
+        if !id.ends_with(".debug") {
+            context.config_mut().identifier = format!("{id}.debug");
+        }
+        context
+    };
+    #[cfg(not(all(
+        not(any(target_os = "android", target_os = "ios")),
+        debug_assertions
+    )))]
+    let context = tauri::generate_context!();
+
+    let builder = tauri::Builder::default();
+
+    // Must be the first plugin: a second launch exits before the rest of setup.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let builder = builder.plugin(
+        tauri_plugin_single_instance::Builder::new()
+            .callback(|app, _args, _cwd| {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.unminimize();
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
+            })
+            .build(),
+    );
+
+    let builder = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init());
 
@@ -198,7 +235,7 @@ pub fn run() {
 
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while running tauri application")
         .run(|_app, _event| {
             // Android: the app swiped away from the recent apps closes its
