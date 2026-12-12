@@ -4,13 +4,15 @@ import {
 } from "lucide-react";
 import type { Track, TrackStats, TransitionMode, UserTag } from "../../types";
 import { displayArtists, displayTitle } from "../../utils/track";
+import { artistsOf } from "../../utils/groups";
 import { tagsOf } from "../../utils/tags";
 import { CoverArt } from "../CoverArt";
 import { CoverViewer } from "../CoverViewer/CoverViewer";
-import { ArtistLinks } from "../ArtistLinks/ArtistLinks";
 import { TagChip } from "../TagChip/TagChip";
 import { ContextMenu, type MenuEntry } from "../ContextMenu/ContextMenu";
 import { TrackSlider } from "../PlayerBar/TrackSlider";
+import { Marquee } from "../PlayerBar/Marquee";
+import { ArtistPickDialog } from "./ArtistPickDialog";
 import { t } from "../../i18n";
 import { useBackLayer } from "../../hooks/useBackLayer";
 import { useCoverColor } from "../../hooks/useCoverColor";
@@ -76,6 +78,8 @@ interface NowPlayingProps {
     onOpenTrackMenu: (x: number, y: number) => void;
     canOpenArtist: (name: string) => boolean;
     onOpenArtist: (name: string) => void;
+    /** Cover + library size for an artist credit (picker when several). */
+    artistInfo?: (name: string) => { cover: string | null; trackCount: number } | null;
 }
 
 /**
@@ -85,9 +89,11 @@ interface NowPlayingProps {
 export const NowPlaying = (props: NowPlayingProps) => {
     const { track, stats } = props;
     const [showCover, setShowCover] = useState(false);
+    const [pickArtists, setPickArtists] = useState(false);
     const [tagsMenuAt, setTagsMenuAt] = useState<{ x: number; y: number } | null>(null);
     const closeTagsMenu = useCallback(() => setTagsMenuAt(null), []);
     const artist = displayArtists(track);
+    const openableArtists = artistsOf(track, stats?.linkedArtists).filter(props.canOpenArtist);
     const tags = tagsOf(stats?.tags, props.tagsById);
     const favorite = stats?.favorite ?? false;
     // Swipe already slides the neighbour in — remount crossfade so it does not dissolve.
@@ -205,11 +211,29 @@ export const NowPlaying = (props: NowPlayingProps) => {
                                     </div>
 
                                     <div className="now-playing-heading">
-                                        <h2 className="now-playing-title">{displayTitle(track)}</h2>
+                                        <h2 className="now-playing-title">
+                                            <Marquee text={displayTitle(track)} className="now-playing-title-marquee" />
+                                        </h2>
                                         {artist && (
-                                            <span className="now-playing-artist">
-                                                <ArtistLinks line={artist} artists={track.artists} canOpen={props.canOpenArtist} onOpen={props.onOpenArtist} />
-                                            </span>
+                                            openableArtists.length > 0 ? (
+                                                <button
+                                                    type="button"
+                                                    className="now-playing-artist now-playing-artist-button"
+                                                    onClick={() => {
+                                                        if (openableArtists.length === 1) {
+                                                            props.onOpenArtist(openableArtists[0]);
+                                                            return;
+                                                        }
+                                                        setPickArtists(true);
+                                                    }}
+                                                >
+                                                    <Marquee text={artist} className="now-playing-artist-marquee" />
+                                                </button>
+                                            ) : (
+                                                <div className="now-playing-artist">
+                                                    <Marquee text={artist} className="now-playing-artist-marquee" />
+                                                </div>
+                                            )
                                         )}
                                     </div>
                                 </>
@@ -333,6 +357,23 @@ export const NowPlaying = (props: NowPlayingProps) => {
             {showCover && <CoverViewer path={track.coverPath} onClose={() => setShowCover(false)} />}
             {tagsMenuAt && (
                 <ContextMenu x={tagsMenuAt.x} y={tagsMenuAt.y} entries={tagsMenu} onClose={closeTagsMenu} />
+            )}
+            {pickArtists && (
+                <ArtistPickDialog
+                    options={openableArtists.map((name) => {
+                        const info = props.artistInfo?.(name);
+                        return {
+                            name,
+                            cover: info?.cover ?? null,
+                            trackCount: info?.trackCount,
+                        };
+                    })}
+                    onPick={(name) => {
+                        setPickArtists(false);
+                        props.onOpenArtist(name);
+                    }}
+                    onClose={() => setPickArtists(false)}
+                />
             )}
         </div>
     );

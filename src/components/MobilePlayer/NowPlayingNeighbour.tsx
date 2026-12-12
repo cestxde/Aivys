@@ -1,6 +1,7 @@
 import type { Track } from "../../types";
 import { displayArtists, displayTitle } from "../../utils/track";
 import { CoverArt } from "../CoverArt";
+import { Marquee } from "../PlayerBar/Marquee";
 
 export const NowPlayingNeighbour = ({ track, side }: { track: Track | null; side: "previous" | "next" }) => (
 	<div className={`now-playing-panel neighbour ${side}`} aria-hidden>
@@ -10,8 +11,12 @@ export const NowPlayingNeighbour = ({ track, side }: { track: Track | null; side
 					<CoverArt path={track.coverPath} size={320} className="now-playing-cover" />
 				</div>
 				<div className="now-playing-heading">
-					<h2 className="now-playing-title">{displayTitle(track)}</h2>
-					<span className="now-playing-artist">{displayArtists(track)}</span>
+					<h2 className="now-playing-title">
+						<Marquee text={displayTitle(track)} className="now-playing-title-marquee" />
+					</h2>
+					<div className="now-playing-artist">
+						<Marquee text={displayArtists(track)} className="now-playing-artist-marquee" />
+					</div>
 				</div>
 			</>
 		)}

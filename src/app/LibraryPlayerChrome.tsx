@@ -4,6 +4,7 @@ import { MiniPlayer } from "../components/MobilePlayer/MiniPlayer";
 import { NowPlaying, PhoneSheet } from "../components/MobilePlayer/NowPlaying";
 import { PlayerBar } from "../components/PlayerBar/PlayerBar";
 import { t } from "../i18n";
+import { artistKey, groupCovers } from "../utils/groups";
 import type { LibraryAppShellProps } from "./libraryShellProps";
 
 export function LibraryDesktopPanel(props: LibraryAppShellProps) {
@@ -43,7 +44,7 @@ export function LibraryPlayerChrome(props: LibraryAppShellProps) {
 		toggleRepeatMode, sleep, setAddTo, setTagPicker, copyTrackTags, pasteTrackTags, addTrackTags,
 		liveClipboardTags, leavePlayer, showView, listView, previousTrack, goToEntries, setMenu, setPhonePanel,
 		phonePanel, queuePanel, detailPanel, canOpenArtist, openArtist, volume, setVolume, panelTab, setPanelTab,
-		menu, closeMenu, eq, settings, updateSettings, nowPlayingMenu,
+		menu, closeMenu, eq, settings, updateSettings, nowPlayingMenu, artistsByKey,
 	} = props;
 
 	const openNowPlayingMenu = (x: number, y: number) => {
@@ -131,6 +132,14 @@ export function LibraryPlayerChrome(props: LibraryAppShellProps) {
 							onOpenArtist={(name) => {
 								leavePlayer();
 								openArtist(name);
+							}}
+							artistInfo={(name) => {
+								const group = artistsByKey.get(artistKey(name));
+								if (!group) return null;
+								return {
+									cover: groupCovers(group, 1)[0] ?? null,
+									trackCount: group.tracks.length,
+								};
 							}}
 						/>
 					)}

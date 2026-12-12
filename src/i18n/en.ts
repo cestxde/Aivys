@@ -222,6 +222,7 @@ export const en = {
     "list.scrollToTop": "Back to top",
     "player.noTrack": "No track",
     "player.nowPlaying": "Now playing",
+    "player.pickArtist": "Go to artist",
     "sleep.title": "Sleep timer",
     "sleep.minutes": { one: "{count} minute", other: "{count} minutes" },
     "sleep.hours": { one: "{count} hour", other: "{count} hours" },

@@ -237,6 +237,7 @@ export const ru: Record<MessageKey, Message> = {
     "list.scrollToTop": "Наверх",
     "player.noTrack": "Нет трека",
     "player.nowPlaying": "Сейчас играет",
+    "player.pickArtist": "Перейти к исполнителю",
     "sleep.title": "Таймер сна",
     "sleep.minutes": { one: "{count} минута", few: "{count} минуты", many: "{count} минут", other: "{count} минуты" },
     "sleep.hours": { one: "{count} час", few: "{count} часа", many: "{count} часов", other: "{count} часа" },

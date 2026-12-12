@@ -152,7 +152,9 @@
 .now-playing-crossfade {
     display: grid;
     width: 100%;
+    height: 100%;
     min-width: 0;
+    min-height: 0;
 }
 
 .now-playing-crossfade .track-crossfade-layer {
@@ -161,13 +163,19 @@
     align-items: center;
     gap: 1.25rem;
     min-width: 0;
+    min-height: 0;
     width: 100%;
+    height: 100%;
 }
 
 .now-playing-cover-wrap {
     width: min(82vw, 42vh);
+    max-width: 100%;
     aspect-ratio: 1;
-    flex-shrink: 0;
+    /* Prefer shrinking the cover over pushing tags/actions off-screen. */
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(82vw, 42vh);
     overflow: hidden;
     border-radius: 16px;
 }
@@ -199,21 +207,69 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
+    width: 100%;
     max-width: 100%;
+    min-width: 0;
+    flex-shrink: 0;
     text-align: center;
 }
 
 .now-playing-title {
     margin: 0;
+    width: 100%;
+    min-width: 0;
     font-size: 1.5rem;
     font-weight: 600;
     color: var(--text-h);
-    overflow-wrap: anywhere;
+    line-height: 1.25;
+    /* Never grow the column — marquee handles overflow horizontally. */
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+/* Long titles scroll instead of wrapping and shoving the cover/controls. */
+.now-playing-title-marquee.track-name-display {
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+    min-height: 1.25em;
+}
+
+.now-playing-title-marquee.track-name-display:not(.is-overflowing) {
+    justify-content: center;
+    mask-image: none;
+    -webkit-mask-image: none;
 }
 
 .now-playing-artist {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     font-size: 1rem;
     color: var(--text);
+    line-height: 1.3;
+}
+
+.now-playing-artist-button {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.now-playing-artist-marquee.track-name-display {
+    font-size: inherit;
+    font-weight: 400;
+    color: inherit;
+    min-height: 1.3em;
+}
+
+.now-playing-artist-marquee.track-name-display:not(.is-overflowing) {
+    justify-content: center;
+    mask-image: none;
+    -webkit-mask-image: none;
 }
 
 .now-playing-tags {
@@ -387,18 +443,23 @@
 /* The cover and the name, swiped sideways to change the track: a strip of
    the previous, current and next tracks, the current one in view (so the
    neighbours' covers are loaded before they show). */
-/* Edge to edge, over the body's padding: the neighbours stay off screen. */
+/* Edge to edge, over the body's padding: the neighbours stay off screen.
+   Can shrink so a long title never crowds tags out of the body. */
 .now-playing-swipe {
-    flex-shrink: 0;
+    flex: 1 1 auto;
+    min-height: 0;
     width: calc(100% + 3rem);
     margin: 0 -1.5rem;
     touch-action: pan-y;
+    overflow: hidden;
 }
 
 /* The current track sets the strip's height; its neighbours lie beside it,
    out of the flow, so a longer name of theirs moves nothing. */
 .now-playing-strip {
     position: relative;
+    height: 100%;
+    min-height: 0;
 }
 
 .now-playing-panel {
@@ -409,6 +470,7 @@
     gap: 1.25rem;
     box-sizing: border-box;
     min-width: 0;
+    min-height: 0;
     padding: 0 1.5rem;
 }
 
