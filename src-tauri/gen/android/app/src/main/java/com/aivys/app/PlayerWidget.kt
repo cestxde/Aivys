@@ -16,12 +16,13 @@ import android.graphics.Shader
 import android.widget.RemoteViews
 
 /**
- * The home screen widget: the cover, "title - artist" and the buttons of the
- * system's media controls (shuffle, previous, play / pause, next, repeat).
- * It shows what `PlayerHub` plays (`PlayerHub.widgetChanged` redraws it) and
- * its buttons drive the same player, with the app open or not. With nothing
- * loaded (the process is new) the session kept last time is brought back
- * (`PlayerHub.restore`), and what the widget shows is what was kept.
+ * The home screen widget: the cover, "title - artist" and transport buttons
+ * (shuffle, previous, play / pause, next, repeat) with the same Lucide glyphs
+ * as the in-app player. It shows what `PlayerHub` plays
+ * (`PlayerHub.widgetChanged` redraws it) and its buttons drive the same
+ * player, with the app open or not. With nothing loaded (the process is new)
+ * the session kept last time is brought back (`PlayerHub.restore`), and what
+ * the widget shows is what was kept.
  */
 class PlayerWidget : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {

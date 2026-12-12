@@ -16,7 +16,7 @@ import com.google.common.util.concurrent.ListenableFuture
  * the system's media controls (notification shade, lock screen, headset
  * buttons) through a media session around the app's player, with buttons of
  * its own for shuffle and repeat: the system's controls show them around
- * "previous" and "next" (shuffle, previous, play, next, repeat).
+ * "previous" and "next". Icons match the in-app Lucide glyphs (`ic_widget_*`).
  */
 class PlaybackService : MediaSessionService() {
   private var session: MediaSession? = null
@@ -49,22 +49,23 @@ class PlaybackService : MediaSessionService() {
     }
   }
 
-  // Shuffle left of "previous" and repeat right of "next", showing the mode they are in.
-  // The platform session (the system's controls) only gets the buttons that can go
-  // to the overflow too, as custom actions, in this order.
+  // Lucide icons (ICON_UNDEFINED + custom drawable), same look as the player UI.
+  // Shuffle left of "previous" and repeat right of "next".
   private fun modeButtons(): List<CommandButton> = listOf(
-    CommandButton.Builder(if (PlayerHub.shuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
+    CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+      .setCustomIconResId(if (PlayerHub.shuffle) R.drawable.ic_widget_shuffle else R.drawable.ic_media_shuffle_off)
       .setSessionCommand(SHUFFLE)
       .setDisplayName("Shuffle")
       .setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW)
       .build(),
-    CommandButton.Builder(
-      when (PlayerHub.repeat) {
-        "all" -> CommandButton.ICON_REPEAT_ALL
-        "one" -> CommandButton.ICON_REPEAT_ONE
-        else -> CommandButton.ICON_REPEAT_OFF
-      },
-    )
+    CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+      .setCustomIconResId(
+        when (PlayerHub.repeat) {
+          "all" -> R.drawable.ic_widget_repeat
+          "one" -> R.drawable.ic_widget_repeat_one
+          else -> R.drawable.ic_media_repeat_off
+        },
+      )
       .setSessionCommand(REPEAT)
       .setDisplayName("Repeat")
       .setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW)

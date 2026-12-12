@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The home screen widget (PlayerWidget.kt): the cover, "title - artist" and
-     shuffle, previous, play / pause, next, repeat, as in the system's controls.
-     The buttons share the width, so it stretches with the widget. -->
+     shuffle, previous, play / pause, next, repeat — Lucide glyphs as in the
+     app. The buttons share the width, so it stretches with the widget. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
