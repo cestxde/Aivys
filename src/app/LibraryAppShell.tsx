@@ -27,7 +27,7 @@ export function LibraryAppShell(props: LibraryAppShellProps) {
 			<MobileHeader
 				onOpenDrawer={() => setDrawerOpen(true)}
 				title={t(SECTION_TITLES[listView.kind === "system" ? listView.id : listView.kind])}
-				summary={listView.kind === "system" ? viewSummary : null}
+				summary={listView.kind === "system" && listView.id !== "favorites" ? viewSummary : null}
 				viewKey={viewKeyOf(listView)}
 				search={isPhone ? (hasTrackList ? {
 					query: searchQuery,

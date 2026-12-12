@@ -53,14 +53,6 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 		goBack, favorites, favoritesFilter, setFavoritesFilter,
 	} = props;
 
-	const favoriteCounts = useMemo(() => {
-		const counts: Partial<Record<FavoriteKind, number>> = {};
-		for (const item of favorites.items) {
-			counts[item.kind] = (counts[item.kind] ?? 0) + 1;
-		}
-		return counts;
-	}, [favorites.items]);
-
 	const favoriteTrackCount = systemViewTracks(files, "favorites", trackStats.stats).length;
 
 	const playlistTracks = (playlist: Playlist): TrackGroup["tracks"] => {
@@ -70,71 +62,91 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 		return (smartPaths.get(playlist.id) ?? []).flatMap(path => tracksByPath.get(path) ?? []);
 	};
 
-	const favoriteGroups = (kind: FavoriteKind): TrackGroup[] => {
-		const items = favorites.ofKind(kind);
-		const byKey = (groups: TrackGroup[]) => {
-			const map = new Map(groups.map(group => [group.key, group]));
-			return items.flatMap(item => {
-				const group = map.get(item.key);
-				return group ? [group] : [];
-			});
-		};
-		switch (kind) {
-			case "artist":
+	const favoriteGroups = useMemo(() => {
+		const of = (kind: FavoriteKind): TrackGroup[] => {
+			const items = favorites.ofKind(kind);
+			const byKey = (groups: TrackGroup[]) => {
+				const map = new Map(groups.map(group => [group.key, group]));
 				return items.flatMap(item => {
-					const group = artistsByKey.get(item.key);
+					const group = map.get(item.key);
 					return group ? [group] : [];
 				});
-			case "album":
-				return byKey(albums);
-			case "genre":
-				return byKey(genres);
-			case "year":
-				return byKey([...decades, ...years]);
-			case "albumArtist":
-				return byKey(albumArtists);
-			case "folder":
-				return items.map(item => {
-					const tracks = folderTracks(files, item.key);
-					const name = item.key ? lastSegment(item.key) : lastSegment(settings.lastPath);
-					return {
-						key: item.key,
-						name,
-						subtitle: null,
-						year: null,
-						tracks,
-						listed: true,
-					} satisfies TrackGroup;
-				});
-			case "playlist":
-				return items.flatMap(item => {
-					const playlist = playlists.playlists.find(entry => entry.id === item.key);
-					if (!playlist) return [];
-					return [{
-						key: playlist.id,
-						name: playlist.name,
-						subtitle: null,
-						year: null,
-						tracks: playlistTracks(playlist),
-						listed: true,
-						cover: playlist.coverPath ?? undefined,
-					} satisfies TrackGroup];
-				});
-			case "tag":
-				return items.flatMap(item => {
-					const tag = tags.tags.find(entry => entry.id === item.key);
-					if (!tag) return [];
-					return [{
-						key: tag.id,
-						name: tag.name,
-						subtitle: null,
-						year: null,
-						tracks: tagTracks(files, tag.id, trackStats.stats),
-						listed: true,
-					} satisfies TrackGroup];
-				});
+			};
+			switch (kind) {
+				case "artist":
+					return items.flatMap(item => {
+						const group = artistsByKey.get(item.key);
+						return group ? [group] : [];
+					});
+				case "album":
+					return byKey(albums);
+				case "genre":
+					return byKey(genres);
+				case "year":
+					return byKey([...decades, ...years]);
+				case "albumArtist":
+					return byKey(albumArtists);
+				case "folder":
+					return items.flatMap(item => {
+						const tracks = folderTracks(files, item.key);
+						if (tracks.length === 0) return [];
+						const name = item.key ? lastSegment(item.key) : lastSegment(settings.lastPath);
+						return [{
+							key: item.key,
+							name,
+							subtitle: null,
+							year: null,
+							tracks,
+							listed: true,
+						} satisfies TrackGroup];
+					});
+				case "playlist":
+					return items.flatMap(item => {
+						const playlist = playlists.playlists.find(entry => entry.id === item.key);
+						if (!playlist) return [];
+						return [{
+							key: playlist.id,
+							name: playlist.name,
+							subtitle: null,
+							year: null,
+							tracks: playlistTracks(playlist),
+							listed: true,
+							cover: playlist.coverPath ?? undefined,
+						} satisfies TrackGroup];
+					});
+				case "tag":
+					return items.flatMap(item => {
+						const tag = tags.tags.find(entry => entry.id === item.key);
+						if (!tag) return [];
+						return [{
+							key: tag.id,
+							name: tag.name,
+							subtitle: null,
+							year: null,
+							tracks: tagTracks(files, tag.id, trackStats.stats),
+							listed: true,
+						} satisfies TrackGroup];
+					});
+			}
+		};
+		return of;
+	}, [
+		favorites, artistsByKey, albums, genres, decades, years, albumArtists, files,
+		settings.lastPath, playlists.playlists, tracksByPath, smartPaths, tags.tags, trackStats.stats,
+	]);
+
+	/** Only entities that still exist in the library (not tombstoned keys). */
+	const favoriteCounts = useMemo(() => {
+		const kinds: FavoriteKind[] = [
+			"artist", "album", "playlist", "tag", "genre", "year", "albumArtist", "folder",
+		];
+		const counts: Partial<Record<FavoriteKind, number>> = {};
+		for (const kind of kinds) {
+			const n = favoriteGroups(kind).length;
+			if (n > 0) counts[kind] = n;
 		}
-	};
+		return counts;
+	}, [favoriteGroups]);
 
 	if (listView.kind === "system" && listView.id === "favorites") {
 		return (

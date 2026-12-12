@@ -38,6 +38,10 @@ export interface UseTagActionsOptions {
 	setMergeTag: (tag: UserTag | null) => void;
 	pins: { reload: () => void };
 	playlists: { reload: () => void };
+	favorites: {
+		reload: () => void;
+		setFavorite: (kind: "tag", key: string, on: boolean) => void | Promise<void>;
+	};
 }
 
 export function useTagActions({
@@ -53,6 +57,7 @@ export function useTagActions({
 	setMergeTag,
 	pins,
 	playlists,
+	favorites,
 }: UseTagActionsOptions) {
 	/** Known tag ids from the clipboard (deleted tags are dropped). */
 	const liveClipboardTags = () => tagClipboard.filter(id => tags.byId.has(id));
@@ -163,7 +168,10 @@ export function useTagActions({
 			okLabel: t("common.delete"),
 			cancelLabel: t("common.cancel"),
 		});
-		if (confirmed && await tags.remove(target.id)) trackStats.reload();
+		if (confirmed && await tags.remove(target.id)) {
+			void favorites.setFavorite("tag", target.id, false);
+			trackStats.reload();
+		}
 	};
 
 	/** Merge `from` into `into` after a warning that `from` is deleted. */
@@ -178,8 +186,10 @@ export function useTagActions({
 		if (!confirmed) return;
 		setMergeTag(null);
 		if (await tags.merge(from.id, into.id)) {
+			void favorites.setFavorite("tag", from.id, false);
 			trackStats.reload();
 			pins.reload();
+			favorites.reload();
 			playlists.reload();
 		}
 	};

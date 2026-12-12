@@ -255,6 +255,7 @@ export function useLibraryAppModel({
 		editor,
 		setPlayingFrom,
 		playTrack,
+		favorites,
 	});
 
 	const m3uDesktop = androidStorage === null;
@@ -287,6 +288,7 @@ export function useLibraryAppModel({
 		setMergeTag,
 		pins,
 		playlists,
+		favorites,
 	});
 
 	const {
@@ -416,7 +418,13 @@ export function useLibraryAppModel({
 	const [yearsFilter, setYearsFilter] = useRememberedState("years.filter", "");
 	const [albumArtistsFilter, setAlbumArtistsFilter] = useRememberedState("albumArtists.filter", "");
 	const [formatsFilter, setFormatsFilter] = useRememberedState("formats.filter", "");
-	const [favoritesFilter, setFavoritesFilter] = useRememberedState("favorites.filter", "");
+	const [favoritesFilters, setFavoritesFilters] = useRememberedState<Record<string, string>>("favorites.filtersByKind", {});
+	const favoritesFilter = listView.kind === "favorites" ? (favoritesFilters[listView.id] ?? "") : "";
+	const setFavoritesFilter = (value: string) => {
+		if (listView.kind !== "favorites") return;
+		const id = listView.id;
+		setFavoritesFilters({ ...favoritesFilters, [id]: value });
+	};
 
 	const cardPage = listView.kind === "playlists" || listView.kind === "tags"
 		|| listView.kind === "artists" || listView.kind === "albums"

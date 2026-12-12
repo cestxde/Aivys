@@ -32,6 +32,7 @@ export interface UsePlaylistActionsOptions {
 	editor: EditorState | null;
 	setPlayingFrom: (source: string | null) => void;
 	playTrack: (track: Track, tracks: Track[], options?: { shuffle?: boolean }) => void;
+	favorites: { setFavorite: (kind: "playlist", key: string, on: boolean) => void | Promise<void> };
 }
 
 export function usePlaylistActions({
@@ -46,6 +47,7 @@ export function usePlaylistActions({
 	editor,
 	setPlayingFrom,
 	playTrack,
+	favorites,
 }: UsePlaylistActionsOptions) {
 	/** Create an empty playlist and open it with its name ready to edit. */
 	const createPlaylist = async () => {
@@ -141,7 +143,10 @@ export function usePlaylistActions({
 			okLabel: t("common.delete"),
 			cancelLabel: t("common.cancel"),
 		});
-		if (confirmed && await playlists.remove(target.id)) showView(PLAYLISTS_VIEW);
+		if (confirmed && await playlists.remove(target.id)) {
+			void favorites.setFavorite("playlist", target.id, false);
+			showView(PLAYLISTS_VIEW);
+		}
 	};
 
 	/** The tracks a playlist currently contains, in its order. */

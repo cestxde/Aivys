@@ -60,14 +60,19 @@ export const useFavorites = (files: Track[]) => {
 	}, [loaded, empty]);
 
 	const setFavorite = useCallback(async (kind: FavoriteKind, key: string, favorite: boolean) => {
-		setLoaded(prev => favorite
-			? [...prev.filter(p => id(p.kind, p.key) !== id(kind, key)), {
-				kind, key, favoritedAt: Math.floor(Date.now() / 1000),
-			}]
-			: prev.filter(p => id(p.kind, p.key) !== id(kind, key)));
+		let snapshot: FavoriteItem[] = [];
+		setLoaded(prev => {
+			snapshot = prev;
+			return favorite
+				? [...prev.filter(p => id(p.kind, p.key) !== id(kind, key)), {
+					kind, key, favoritedAt: Math.floor(Date.now() / 1000),
+				}]
+				: prev.filter(p => id(p.kind, p.key) !== id(kind, key));
+		});
 		try {
 			setLoaded(await invoke<FavoriteItem[]>("set_favorite_item", { kind, key, favorite }));
 		} catch (e) {
+			setLoaded(snapshot);
 			notifyError(t("error.saveFavoriteItem"), e);
 		}
 	}, []);
