@@ -10,6 +10,7 @@ export const SIDEBAR_ITEM_IDS = [
 	"albums",
 	"tags",
 	"folders",
+	"more",
 	"stats",
 	"incomplete",
 	"mostPlayed",
@@ -41,6 +42,7 @@ export const SIDEBAR_AUTO_IDS: ReadonlySet<SidebarItemId> = new Set([
 	"playlists",
 	"tags",
 	"folders",
+	"more",
 	"incomplete",
 	"mostPlayed",
 	"recentlyPlayed",
@@ -59,6 +61,7 @@ export const DEFAULT_SIDEBAR_NAV: SidebarNavEntry[] = [
 	{ kind: "tab", id: "albums", visibility: "always" },
 	{ kind: "tab", id: "tags", visibility: "always" },
 	{ kind: "tab", id: "folders", visibility: "auto" },
+	{ kind: "tab", id: "more", visibility: "auto" },
 	{ kind: "separator", id: "sep-2" },
 	{ kind: "tab", id: "stats", visibility: "always" },
 	{ kind: "tab", id: "incomplete", visibility: "always" },
@@ -76,6 +79,7 @@ export const sidebarItemLabel = (id: SidebarItemId): MessageKey => {
 		case "albums": return "nav.albums";
 		case "tags": return "nav.tags";
 		case "folders": return "nav.folders";
+		case "more": return "nav.more";
 		case "stats": return "nav.stats";
 		case "incomplete": return "nav.incomplete";
 		case "mostPlayed": return "nav.mostPlayed";
@@ -93,6 +97,7 @@ export const sidebarItemView = (id: SidebarItemId): View => {
 		case "albums": return { kind: "albums" };
 		case "tags": return { kind: "tags" };
 		case "folders": return { kind: "folder", id: "" };
+		case "more": return { kind: "more" };
 		case "stats": return { kind: "stats" };
 		case "incomplete": return { kind: "incomplete" };
 		case "mostPlayed": return { kind: "system", id: "mostPlayed" };
@@ -200,12 +205,18 @@ export const normalizeSidebarNav = (raw: unknown): SidebarNavEntry[] => {
 		}
 	}
 
-	// New app tabs the user has not seen yet — append after their layout.
+	// New app tabs the user has not seen yet — insert near the default neighbor.
 	for (const entry of DEFAULT_SIDEBAR_NAV) {
-		if (entry.kind === "tab" && !seenTabs.has(entry.id)) {
-			out.push({ ...entry });
-			seenTabs.add(entry.id);
+		if (entry.kind !== "tab" || seenTabs.has(entry.id)) continue;
+		seenTabs.add(entry.id);
+		if (entry.id === "more") {
+			const foldersIdx = out.findIndex(e => e.kind === "tab" && e.id === "folders");
+			if (foldersIdx >= 0) {
+				out.splice(foldersIdx + 1, 0, { ...entry });
+				continue;
+			}
 		}
+		out.push({ ...entry });
 	}
 
 	// Collapse consecutive separators; keep leading/trailing so the editor can place them.

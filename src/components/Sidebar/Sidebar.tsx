@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Library, ListMusic, Tag, Heart, FolderOpen, History, TrendingUp, MicVocal, Disc3, Folder, Menu, Search, Settings, Settings2, X, CheckCheck, Languages, Check, ChartColumn, ListChecks, EyeOff } from "lucide-react";
+import { Library, ListMusic, Tag, Heart, FolderOpen, History, TrendingUp, MicVocal, Disc3, Folder, Menu, Search, Settings, Settings2, X, CheckCheck, Languages, Check, ChartColumn, ListChecks, EyeOff, Ellipsis } from "lucide-react";
 import { ThemedLogo } from "../ThemedLogo";
 import { PlayingMark } from "../CardPlayButton/CardPlayButton";
 import type { View } from "../../types";
@@ -41,6 +41,7 @@ const SIDEBAR_ICONS: Record<SidebarItemId, ReactNode> = {
     albums: <Disc3 size={18} />,
     tags: <Tag size={18} />,
     folders: <Folder size={18} />,
+    more: <Ellipsis size={18} />,
     stats: <ChartColumn size={18} />,
     incomplete: <ListChecks size={18} />,
     mostPlayed: <TrendingUp size={18} />,
@@ -56,6 +57,7 @@ const DIALOG_ICONS: Record<SidebarItemId, ReactNode> = {
     albums: <Disc3 size={16} />,
     tags: <Tag size={16} />,
     folders: <Folder size={16} />,
+    more: <Ellipsis size={16} />,
     stats: <ChartColumn size={16} />,
     incomplete: <ListChecks size={16} />,
     mostPlayed: <TrendingUp size={16} />,
@@ -100,6 +102,11 @@ const playsFrom = (item: View, key: string | null): boolean => {
         case "tags": return key.startsWith("tag:");
         case "folder": return key.startsWith("folder:");
         case "incomplete": return key.startsWith("gap:");
+        case "more":
+            return key.startsWith("genre:")
+                || key.startsWith("year:")
+                || key.startsWith("albumArtist:")
+                || key.startsWith("format:");
         default: return false;
     }
 };
@@ -112,6 +119,12 @@ const isCurrent = (item: View, view: View): boolean => {
         case "artists": return view.kind === "artists" || view.kind === "artist";
         case "albums": return view.kind === "albums" || view.kind === "album";
         case "folder": return view.kind === "folder";
+        case "more":
+            return view.kind === "more"
+                || view.kind === "genres" || view.kind === "genre"
+                || view.kind === "years" || view.kind === "year"
+                || view.kind === "albumArtists" || view.kind === "albumArtist"
+                || view.kind === "formats" || view.kind === "format";
         case "stats": return view.kind === "stats";
         case "incomplete": return view.kind === "incomplete" || view.kind === "gap";
         case "settings": return view.kind === "settings";

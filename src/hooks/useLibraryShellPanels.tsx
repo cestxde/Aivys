@@ -28,6 +28,14 @@ export function useLibraryShellPanels({
 	tagChipMenu,
 	canOpenArtist,
 	openArtist,
+	canOpenAlbumArtist,
+	openAlbumArtist,
+	canOpenGenre,
+	openGenre,
+	canOpenYear,
+	openYear,
+	canOpenFormat,
+	openFormat,
 	albumsByKey,
 	openAlbum,
 	nowPlayingMenu,
@@ -54,11 +62,24 @@ export function useLibraryShellPanels({
 	tagChipMenu: (track: Track, target: UserTag) => MenuEntry[];
 	canOpenArtist: (name: string) => boolean;
 	openArtist: (name: string) => void;
+	canOpenAlbumArtist: (name: string) => boolean;
+	openAlbumArtist: (name: string) => void;
+	canOpenGenre: (name: string) => boolean;
+	openGenre: (name: string) => void;
+	canOpenYear: (year: number) => boolean;
+	openYear: (year: number) => void;
+	canOpenFormat: (name: string) => boolean;
+	openFormat: (name: string) => void;
 	albumsByKey: Map<string, TrackGroup>;
 	openAlbum: (track: Track) => void;
 	nowPlayingMenu: (track: Track, onNavigate?: () => void) => MenuEntry[];
 	isPhone: boolean;
 }) {
+	const leaveAnd = (action: () => void) => {
+		leavePlayer();
+		action();
+	};
+
 	const queuePanel = (
 		<QueuePanel
 			order={queue.order}
@@ -90,15 +111,17 @@ export function useLibraryShellPanels({
 			onOpenTagMenu={(track, target, x, y) => setMenu({ x, y, entries: tagChipMenu(track, target) })}
 			onUnlinkArtist={(track, name) => trackStats.setTrackArtistLink([track], name, false)}
 			canOpenArtist={canOpenArtist}
-			onOpenArtist={(name) => {
-				leavePlayer();
-				openArtist(name);
-			}}
+			onOpenArtist={(name) => leaveAnd(() => openArtist(name))}
+			canOpenAlbumArtist={canOpenAlbumArtist}
+			onOpenAlbumArtist={(name) => leaveAnd(() => openAlbumArtist(name))}
+			canOpenGenre={canOpenGenre}
+			onOpenGenre={(name) => leaveAnd(() => openGenre(name))}
+			canOpenYear={canOpenYear}
+			onOpenYear={(year) => leaveAnd(() => openYear(year))}
+			canOpenFormat={canOpenFormat}
+			onOpenFormat={(name) => leaveAnd(() => openFormat(name))}
 			canOpenAlbum={(track) => { const key = albumKeyOf(track); return !!key && albumsByKey.has(key); }}
-			onOpenAlbum={(track) => {
-				leavePlayer();
-				openAlbum(track);
-			}}
+			onOpenAlbum={(track) => leaveAnd(() => openAlbum(track))}
 			onOpenTrackMenu={(x, y) => {
 				if (!currentTrack) return;
 				setMenu({

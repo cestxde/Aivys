@@ -1,30 +1,17 @@
-import { Disc3, EyeOff, Heart, ListPlus, ListX, PencilLine, Play, SquareCheck, Trash2, X } from "lucide-react";
+import { CornerDownRight, Disc3, EyeOff, Heart, ListPlus, ListX, PencilLine, Play, SquareCheck, Trash2, X } from "lucide-react";
 import type { MenuEntry } from "../../components/ContextMenu/ContextMenu";
 import type { ListRow, Track } from "../../types";
 import { t } from "../../i18n";
 import type { AppMenuDeps } from "./appMenuDeps";
 
-/** Wrap item / submenu selects so navigation from the full-screen player closes it first. */
-const withNavigate = (entries: MenuEntry[], onNavigate: () => void): MenuEntry[] =>
-	entries.map(entry => {
-		if (entry.kind === "item") {
-			const select = entry.onSelect;
-			return { ...entry, onSelect: () => { onNavigate(); select(); } };
-		}
-		if (entry.kind === "submenu") {
-			return { ...entry, entries: withNavigate(entry.entries, onNavigate) };
-		}
-		return entry;
-	});
-
 export function createTrackMenus(
 	deps: AppMenuDeps,
-	goToEntries: (track: Track, everywhere?: boolean) => MenuEntry[],
+	hasGoTo: (track: Track, everywhere?: boolean) => boolean,
 	tagEntries: (tracks: Track[], copyFrom?: Track) => MenuEntry[],
 ) {
 	const {
 		viewKey, trackStats, displayFiles, displayRows, selectedTracks, selectedRows,
-		currentTag, manualPlaylist, playlists, playFrom, setAddTo, setEditing, setAlbumEditor,
+		currentTag, manualPlaylist, playlists, playFrom, setAddTo, setGoTo, setEditing, setAlbumEditor,
 		selectRow, toggleFavorites, removeRowsFromPlaylist, deleteSelected, deleteTracks,
 	} = deps;
 
@@ -67,8 +54,7 @@ export function createTrackMenus(
 		opts: { everywhere?: boolean; onNavigate?: () => void } = {},
 	): MenuEntry[] => {
 		const favorite = trackStats.stats[track.relPath]?.favorite ?? false;
-		let goTo = goToEntries(track, opts.everywhere ?? false);
-		if (opts.onNavigate) goTo = withNavigate(goTo, opts.onNavigate);
+		const everywhere = opts.everywhere ?? false;
 		const entries: MenuEntry[] = [
 			{
 				kind: "item",
@@ -82,8 +68,15 @@ export function createTrackMenus(
 			...hideEntries([track]),
 			{ kind: "separator" },
 			...tagEntries([track], track),
-			...goTo,
 		];
+		if (hasGoTo(track, everywhere)) {
+			entries.push({
+				kind: "item",
+				label: t("menu.goTo"),
+				icon: <CornerDownRight size={16} />,
+				onSelect: () => setGoTo({ track, everywhere, onNavigate: opts.onNavigate }),
+			});
+		}
 		if (currentTag) {
 			const tag = currentTag;
 			entries.push({
@@ -193,13 +186,23 @@ export function createTrackMenus(
 
 	const queueMenu = (row: ListRow): MenuEntry[] => {
 		const position = Number(row.itemId);
-		return [
+		const entries: MenuEntry[] = [
 			{ kind: "item", label: t("common.play"), icon: <Play size={16} />, onSelect: () => deps.playAt(position) },
 			{ kind: "item", label: t("common.addTo"), icon: <ListPlus size={16} />, onSelect: () => setAddTo([row.track]) },
-			{ kind: "separator" },
-			...goToEntries(row.track),
-			{ kind: "item", label: t("queue.remove"), icon: <X size={16} />, danger: true, onSelect: () => deps.removeFromQueue(position) },
 		];
+		if (hasGoTo(row.track)) {
+			entries.push({
+				kind: "item",
+				label: t("menu.goTo"),
+				icon: <CornerDownRight size={16} />,
+				onSelect: () => setGoTo({ track: row.track }),
+			});
+		}
+		entries.push(
+			{ kind: "separator" },
+			{ kind: "item", label: t("queue.remove"), icon: <X size={16} />, danger: true, onSelect: () => deps.removeFromQueue(position) },
+		);
+		return entries;
 	};
 
 	return { trackMenu, nowPlayingMenu, selectionMenu, queueMenu };

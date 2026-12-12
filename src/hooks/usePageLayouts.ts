@@ -2,7 +2,9 @@ import { useCallback, useState } from "react";
 import type { PlaylistsLayout } from "../components/PlaylistsPage/PlaylistsPage";
 
 /** Collection pages with a grid / list switch. */
-export type LayoutPage = "playlists" | "artists" | "albums" | "tags";
+export type LayoutPage =
+	| "playlists" | "artists" | "albums" | "tags"
+	| "genres" | "years" | "albumArtists" | "formats";
 
 /** How dense a collection card grid is. */
 export type GridDensity = "compact" | "comfortable" | "large";
@@ -18,13 +20,20 @@ const LEGACY_DENSITY_KEY = "aivys.gridDensity";
 // Before layouts were per page, only the playlists page had one.
 const LEGACY_KEY = "aivys.playlistsLayout";
 
-const DEFAULTS: Layouts = { playlists: "grid", artists: "grid", albums: "grid", tags: "grid" };
+const DEFAULTS: Layouts = {
+	playlists: "grid", artists: "grid", albums: "grid", tags: "grid",
+	genres: "grid", years: "grid", albumArtists: "grid", formats: "grid",
+};
 const DEFAULT_DENSITY: GridDensity = "comfortable";
 const DENSITY_DEFAULTS: Densities = {
 	playlists: DEFAULT_DENSITY,
 	artists: DEFAULT_DENSITY,
 	albums: DEFAULT_DENSITY,
 	tags: DEFAULT_DENSITY,
+	genres: DEFAULT_DENSITY,
+	years: DEFAULT_DENSITY,
+	albumArtists: DEFAULT_DENSITY,
+	formats: DEFAULT_DENSITY,
 };
 
 const isDensity = (value: unknown): value is GridDensity =>

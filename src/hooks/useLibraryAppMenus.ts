@@ -4,7 +4,8 @@ import type { LibraryGroupCatalog } from "./useLibraryCollections";
 import type { LibraryListState } from "./useLibraryListState";
 
 export type LibraryAppMenusInput = Omit<AppMenuDeps,
-	"viewKey" | "showFolders" | "artistsByKey" | "albumsByKey" | "manualPlaylist"
+	| "viewKey" | "showFolders" | "artistsByKey" | "albumsByKey" | "manualPlaylist"
+	| "genresByKey" | "yearsByKey" | "albumArtistsByKey" | "formatsByKey" | "formatCount"
 	| "groupCoverStore" | "displayFiles" | "displayRows" | "selectedTracks" | "selectedRows" | "selectRow"
 	| "clearSelection"
 > & {
@@ -19,6 +20,11 @@ export function useLibraryAppMenus({ list, catalog, ...rest }: LibraryAppMenusIn
 		showFolders: catalog.showFolders,
 		artistsByKey: catalog.artistsByKey,
 		albumsByKey: catalog.albumsByKey,
+		genresByKey: catalog.genresByKey,
+		yearsByKey: catalog.yearsByKey,
+		albumArtistsByKey: catalog.albumArtistsByKey,
+		formatsByKey: catalog.formatsByKey,
+		formatCount: catalog.formats.length,
 		manualPlaylist: list.manualPlaylist,
 		groupCoverStore: catalog.groupCoverStore,
 		displayFiles: list.displayFiles,

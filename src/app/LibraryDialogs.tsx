@@ -4,6 +4,7 @@ import { AlbumEditorDialog } from "../components/AlbumEditorDialog/AlbumEditorDi
 import { MetadataEditor } from "../components/MetadataEditor/MetadataEditor";
 import { M3uMissingDialog } from "../components/M3uImportDialog/M3uMissingDialog";
 import { AddToDialog } from "../components/AddToDialog/AddToDialog";
+import { GoToDialog } from "../components/GoToDialog/GoToDialog";
 import { mergeIntoAlbumTracks } from "../utils/albumAddWarn";
 import { albumEditorSeedFromGroup } from "../utils/albumEditor";
 import { albumDraftId, clearDraft } from "../utils/editorDrafts";
@@ -27,7 +28,7 @@ export function LibraryDialogs(props: LibraryAppShellProps) {
 		addToQueue, addToPlaylist, createPlaylistWith, editor, saveSmartPlaylist, setEditor, tagPicker, tagDialog,
 		setTagPicker, tags, tagCounts, pins, mergeTag, setMergeTag, mergeTags, saveTag, saveCategory, categoryDialog,
 		setTagDialog, setCategoryDialog, element, copyTrackTags, pasteTrackTags, addTrackTags, liveClipboardTags,
-		setAddTo,
+		setAddTo, goTo, setGoTo, goToSections,
 	} = props;
 
 	return (
@@ -73,6 +74,19 @@ export function LibraryDialogs(props: LibraryAppShellProps) {
 
 			{m3uMissing && (
 				<M3uMissingDialog groups={m3uMissing} onClose={() => setM3uMissing(null)} />
+			)}
+
+			{goTo && (
+				<GoToDialog
+					sections={goToSections(goTo.track, goTo.everywhere ?? false)}
+					onPick={(option) => {
+						const navigate = goTo.onNavigate;
+						setGoTo(null);
+						navigate?.();
+						option.onSelect();
+					}}
+					onClose={() => setGoTo(null)}
+				/>
 			)}
 
 			{addTo && (

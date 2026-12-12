@@ -14,6 +14,12 @@ export interface AppMenuDeps {
 	showFolders: boolean;
 	artistsByKey: Map<string, TrackGroup>;
 	albumsByKey: Map<string, TrackGroup>;
+	genresByKey: Map<string, TrackGroup>;
+	yearsByKey: Map<string, TrackGroup>;
+	albumArtistsByKey: Map<string, TrackGroup>;
+	formatsByKey: Map<string, TrackGroup>;
+	/** Distinct formats in the library; go-to format only when more than one. */
+	formatCount: number;
 	trackStats: {
 		stats: Record<string, import("../../types").TrackStats>;
 		toggleFavorite: (track: Track) => void;
@@ -64,6 +70,8 @@ export interface AppMenuDeps {
 	setMenu: (menu: { x: number; y: number; entries: MenuEntry[] } | null) => void;
 	setTagPicker: (tracks: Track[] | null) => void;
 	setAddTo: (tracks: Track[] | null) => void;
+	/** Open the categorized Go-to dialog for a track. */
+	setGoTo: (state: { track: Track; everywhere?: boolean; onNavigate?: () => void } | null) => void;
 	setEditing: (tracks: Track[] | null) => void;
 	setAlbumEditor: (state: AlbumEditorState | null) => void;
 	setTagDialog: (state: TagDialogState | null) => void;

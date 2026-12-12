@@ -82,8 +82,8 @@ interface NowPlayingProps {
     onOpenDetails: () => void;
     /** The track has somewhere to go to (its artist, album, folder). */
     canGoTo: boolean;
-    /** The "go to" menu, at a viewport position. */
-    onOpenGoTo: (track: Track, x: number, y: number) => void;
+    /** Open the categorized Go-to dialog. */
+    onOpenGoTo: (track: Track) => void;
     /** Full track actions menu (same as list context, without Play / Select). */
     onOpenTrackMenu: (x: number, y: number) => void;
     canOpenArtist: (name: string) => boolean;
@@ -325,12 +325,8 @@ export const NowPlaying = (props: NowPlayingProps) => {
                 <button
                     className="now-playing-icon"
                     title={t("menu.goTo")}
-                    aria-haspopup="menu"
                     disabled={!props.canGoTo}
-                    onClick={(e) => {
-                        const box = e.currentTarget.getBoundingClientRect();
-                        props.onOpenGoTo(track, box.left, box.bottom + 2);
-                    }}
+                    onClick={() => props.onOpenGoTo(track)}
                 >
                     <Disc3 size={24} />
                 </button>

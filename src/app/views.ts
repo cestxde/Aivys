@@ -5,6 +5,7 @@ import type { MessageKey } from "../i18n";
 import { compareText, t } from "../i18n";
 import { formatDuration } from "../utils/format";
 import type { TrackGroup } from "../utils/groups";
+import { isDecadeKey } from "../utils/browseGroups";
 
 export const EMPTY_TEXT: Record<SystemView, MessageKey> = {
 	library: "empty.library",
@@ -35,6 +36,15 @@ export const SECTION_TITLES: Record<SystemView | Exclude<View["kind"], "system">
 	albums: "nav.albums",
 	album: "nav.albums",
 	folder: "nav.folders",
+	more: "nav.more",
+	genres: "nav.genres",
+	genre: "nav.genres",
+	years: "nav.years",
+	year: "nav.years",
+	albumArtists: "nav.albumArtists",
+	albumArtist: "nav.albumArtists",
+	formats: "nav.formats",
+	format: "nav.formats",
 	stats: "nav.stats",
 	incomplete: "nav.incomplete",
 	gap: "nav.incomplete",
@@ -44,6 +54,11 @@ export const PLAYLISTS_VIEW: View = { kind: "playlists" };
 export const TAGS_VIEW: View = { kind: "tags" };
 export const ARTISTS_VIEW: View = { kind: "artists" };
 export const ALBUMS_VIEW: View = { kind: "albums" };
+export const MORE_VIEW: View = { kind: "more" };
+export const GENRES_VIEW: View = { kind: "genres" };
+export const YEARS_VIEW: View = { kind: "years" };
+export const ALBUM_ARTISTS_VIEW: View = { kind: "albumArtists" };
+export const FORMATS_VIEW: View = { kind: "formats" };
 export const ROOT_FOLDER_VIEW: View = { kind: "folder", id: "" };
 
 /** Last segment of a "/"- or "\\"-separated path. */
@@ -61,7 +76,12 @@ export const defaultSortLabel = (view: View, playlist: Playlist | null): string 
 					: view.id === "recentlyPlayed" ? t("sort.recentlyPlayed")
 						: view.id === "mostPlayed" ? t("sort.mostPlayed")
 							: null;
-		case "artist": return t("sort.albumOrder");
+		case "artist":
+		case "genre":
+		case "year":
+		case "albumArtist":
+		case "format":
+			return t("sort.albumOrder");
 		case "album": return t("sort.trackOrder");
 		case "folder": return t("sort.folderOrder");
 		case "playlist": return playlist?.type === "smart" ? t("sort.ruleOrder") : t("sort.playlistOrder");
@@ -104,6 +124,15 @@ export const trackCountSections = (): CollectionSection[] => [
 	{ id: "many", label: t("collection.manyTracks"), test: group => group.tracks.length > 1 },
 	{ id: "one", label: t("collection.oneTrack"), test: group => group.tracks.length === 1, folded: true },
 ];
+
+/** Years page: decades first, then calendar years (and unknown). */
+export const yearBrowseSections = (): CollectionSection[] => [
+	{ id: "decades", label: t("more.decades"), test: group => isDecadeKey(group.key) },
+	{ id: "years", label: t("more.years"), test: group => !isDecadeKey(group.key) },
+];
+
+/** Name / track-count sorts shared by genre, year, album-artist and format grids. */
+export const browseFacetSorts = (): CollectionSort[] => artistSorts();
 
 /** A view as a short key, e.g. "album:<key>" or "playlists". */
 export const viewKeyOf = (view: View): string => ("id" in view ? `${view.kind}:${view.id}` : view.kind);

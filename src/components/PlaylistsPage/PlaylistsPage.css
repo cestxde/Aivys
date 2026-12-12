@@ -28,6 +28,21 @@
     background: var(--bg);
 }
 
+.playlists-back {
+    display: flex;
+    flex-shrink: 0;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text-h);
+    cursor: pointer;
+}
+
+.playlists-back:hover {
+    background: var(--surface);
+}
+
 .playlists-title {
     display: flex;
     align-items: baseline;

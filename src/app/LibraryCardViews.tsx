@@ -1,16 +1,18 @@
-import { MicVocal, Disc3 } from "lucide-react";
+import { MicVocal, Disc3, Music2, Calendar, AudioLines } from "lucide-react";
 import { PlaylistsPage } from "../components/PlaylistsPage/PlaylistsPage";
 import { TagsPage } from "../components/TagsPage/TagsPage";
 import { SettingsPage } from "../components/SettingsPage/SettingsPage";
 import { StatsPage } from "../components/StatsPage/StatsPage";
 import { IncompletePage } from "../components/IncompletePage/IncompletePage";
+import { MorePage } from "../components/MorePage/MorePage";
 import { CollectionPage } from "../components/CollectionPage/CollectionPage";
 import { systemViewTracks, untaggedTracks, UNTAGGED_KEY } from "../utils/views";
 import { groupCovers } from "../utils/groups";
 import { t } from "../i18n";
 import {
-	PLAYLISTS_VIEW, countTracks, artistSorts, albumSorts, trackCountSections, albumDetail,
-} from "../app/views";
+	PLAYLISTS_VIEW, MORE_VIEW, countTracks, artistSorts, albumSorts, browseFacetSorts,
+	trackCountSections, yearBrowseSections, albumDetail,
+} from "./views";
 import type { LibraryAppShellProps } from "./libraryShellProps";
 
 export function LibraryCardViews(props: LibraryAppShellProps) {
@@ -21,6 +23,9 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 		tracksOfTag, untaggedCount, moveTag, categoryMenu, setTagDialog, setCategoryDialog, rescan, clearRecent,
 		checkConflicts, theme, setTheme, settings, goToPicker, artistsByKey, listedArtists, artistsFilter,
 		setArtistsFilter, albums, albumsFilter, setAlbumsFilter, tagMenu,
+		genres, genresFilter, setGenresFilter, years, decades, yearsFilter, setYearsFilter,
+		albumArtists, albumArtistsFilter, setAlbumArtistsFilter, formats, formatsFilter, setFormatsFilter,
+		goBack,
 	} = props;
 
 	switch (listView.kind) {
@@ -112,6 +117,17 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 					onOpenGap={(gap) => showView({ kind: "gap", id: gap }, { kind: "incomplete" })}
 				/>
 			);
+		case "more":
+			return (
+				<MorePage
+					genres={genres}
+					years={years}
+					decades={decades}
+					albumArtists={albumArtists}
+					formats={formats}
+					onOpen={(view) => showView(view, MORE_VIEW)}
+				/>
+			);
 		case "artists":
 			return (
 				<CollectionPage
@@ -168,6 +184,123 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 					isPinned={(group) => pins.isPinned("album", group.key)}
 					onCreate={() => props.setAlbumEditor({ tracks: [], mode: "create" })}
 					createLabel={t("album.new")}
+				/>
+			);
+		case "genres":
+			return (
+				<CollectionPage
+					memoryKey="genres"
+					sorts={browseFacetSorts()}
+					sections={trackCountSections()}
+					title={t("nav.genres")}
+					groups={genres}
+					icon={Music2}
+					describe={(group) => countTracks(group.tracks.length)}
+					emptyText={t("collection.noGenres")}
+					filterPlaceholder={t("collection.filterGenres")}
+					noMatchText={t("collection.noMatchGenres")}
+					layout={layouts.genres}
+					onLayoutChange={(layout) => setLayout("genres", layout)}
+					density={densities.genres}
+					onDensityChange={(density) => setGridDensity("genres", density)}
+					filter={genresFilter}
+					onFilterChange={setGenresFilter}
+					onOpen={(group) => showView({ kind: "genre", id: group.key }, { kind: "genres" })}
+					onPlay={(group) => playTracks(group.tracks, { kind: "genre", id: group.key })}
+					playingKey={playingIn("genre")}
+					onOpenMenu={(group, x, y) =>
+						setMenu({ x, y, entries: props.groupMenu(group, { kind: "genre", id: group.key }) })}
+					isPinned={() => false}
+					onBack={goBack}
+					backTitle={t("nav.more")}
+				/>
+			);
+		case "years":
+			return (
+				<CollectionPage
+					memoryKey="years"
+					sorts={browseFacetSorts()}
+					sections={yearBrowseSections()}
+					title={t("nav.years")}
+					groups={[...decades, ...years]}
+					icon={Calendar}
+					describe={(group) => countTracks(group.tracks.length)}
+					emptyText={t("collection.noYears")}
+					filterPlaceholder={t("collection.filterYears")}
+					noMatchText={t("collection.noMatchYears")}
+					layout={layouts.years}
+					onLayoutChange={(layout) => setLayout("years", layout)}
+					density={densities.years}
+					onDensityChange={(density) => setGridDensity("years", density)}
+					filter={yearsFilter}
+					onFilterChange={setYearsFilter}
+					onOpen={(group) => showView({ kind: "year", id: group.key }, { kind: "years" })}
+					onPlay={(group) => playTracks(group.tracks, { kind: "year", id: group.key })}
+					playingKey={playingIn("year")}
+					onOpenMenu={(group, x, y) =>
+						setMenu({ x, y, entries: props.groupMenu(group, { kind: "year", id: group.key }) })}
+					isPinned={() => false}
+					onBack={goBack}
+					backTitle={t("nav.more")}
+				/>
+			);
+		case "albumArtists":
+			return (
+				<CollectionPage
+					memoryKey="albumArtists"
+					sorts={browseFacetSorts()}
+					sections={trackCountSections()}
+					title={t("nav.albumArtists")}
+					groups={albumArtists}
+					icon={MicVocal}
+					round
+					describe={(group) => countTracks(group.tracks.length)}
+					emptyText={t("collection.noAlbumArtists")}
+					filterPlaceholder={t("collection.filterAlbumArtists")}
+					noMatchText={t("collection.noMatchAlbumArtists")}
+					layout={layouts.albumArtists}
+					onLayoutChange={(layout) => setLayout("albumArtists", layout)}
+					density={densities.albumArtists}
+					onDensityChange={(density) => setGridDensity("albumArtists", density)}
+					filter={albumArtistsFilter}
+					onFilterChange={setAlbumArtistsFilter}
+					onOpen={(group) => showView({ kind: "albumArtist", id: group.key }, { kind: "albumArtists" })}
+					onPlay={(group) => playTracks(group.tracks, { kind: "albumArtist", id: group.key })}
+					playingKey={playingIn("albumArtist")}
+					onOpenMenu={(group, x, y) =>
+						setMenu({ x, y, entries: props.groupMenu(group, { kind: "albumArtist", id: group.key }) })}
+					isPinned={() => false}
+					onBack={goBack}
+					backTitle={t("nav.more")}
+				/>
+			);
+		case "formats":
+			return (
+				<CollectionPage
+					memoryKey="formats"
+					sorts={browseFacetSorts()}
+					sections={trackCountSections()}
+					title={t("nav.formats")}
+					groups={formats}
+					icon={AudioLines}
+					describe={(group) => countTracks(group.tracks.length)}
+					emptyText={t("collection.noFormats")}
+					filterPlaceholder={t("collection.filterFormats")}
+					noMatchText={t("collection.noMatchFormats")}
+					layout={layouts.formats}
+					onLayoutChange={(layout) => setLayout("formats", layout)}
+					density={densities.formats}
+					onDensityChange={(density) => setGridDensity("formats", density)}
+					filter={formatsFilter}
+					onFilterChange={setFormatsFilter}
+					onOpen={(group) => showView({ kind: "format", id: group.key }, { kind: "formats" })}
+					onPlay={(group) => playTracks(group.tracks, { kind: "format", id: group.key })}
+					playingKey={playingIn("format")}
+					onOpenMenu={(group, x, y) =>
+						setMenu({ x, y, entries: props.groupMenu(group, { kind: "format", id: group.key }) })}
+					isPinned={() => false}
+					onBack={goBack}
+					backTitle={t("nav.more")}
 				/>
 			);
 		default:

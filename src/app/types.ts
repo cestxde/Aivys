@@ -26,6 +26,7 @@ export const SEEK_STEP = 5;
 /** Pages that show cards rather than a track list. */
 export const CARD_PAGES: View["kind"][] = [
 	"playlists", "tags", "settings", "stats", "incomplete", "artists", "albums",
+	"more", "genres", "years", "albumArtists", "formats",
 ];
 
 /** The smart-playlist editor: creating a new one, or editing `playlist`. */

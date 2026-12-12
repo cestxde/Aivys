@@ -44,7 +44,7 @@ export function LibraryPlayerChrome(props: LibraryAppShellProps) {
 		isPhone, currentTrack, phoneSelecting, isPlaying, togglePlay, onPrev, onNext, nowPlayingOpen,
 		setNowPlayingOpen, queue, trackStats, tags, element, isShuffle, repeatMode, seek, toggleShuffle,
 		toggleRepeatMode, sleep, setAddTo, setTagPicker, copyTrackTags, pasteTrackTags, addTrackTags,
-		liveClipboardTags, leavePlayer, showView, listView, previousTrack, goToEntries, setMenu, setPhonePanel,
+		liveClipboardTags, leavePlayer, showView, listView, previousTrack, hasGoTo, setGoTo, setMenu, setPhonePanel,
 		phonePanel, queuePanel, detailPanel, canOpenArtist, openArtist, volume, setVolume, panelTab, setPanelTab,
 		menu, closeMenu, eq, settings, updateSettings, nowPlayingMenu, artistsByKey,
 	} = props;
@@ -186,19 +186,11 @@ export function LibraryPlayerChrome(props: LibraryAppShellProps) {
 							onDelayMsChange={(ms) => updateSettings({ delayMs: ms })}
 							onCrossfadeSecChange={(sec) => updateSettings({ crossfadeSec: sec })}
 							eq={eq}
-							canGoTo={goToEntries(currentTrack, true).length > 0}
-							onOpenGoTo={(track, x, y) => setMenu({
-								x,
-								y,
-								entries: goToEntries(track, true)
-									.filter(entry => entry.kind !== "separator")
-									.map(entry => entry.kind === "item" ? {
-										...entry,
-										onSelect: () => {
-											leavePlayer();
-											entry.onSelect();
-										},
-									} : entry),
+							canGoTo={hasGoTo(currentTrack, true)}
+							onOpenGoTo={(track) => setGoTo({
+								track,
+								everywhere: true,
+								onNavigate: leavePlayer,
 							})}
 							onOpenTrackMenu={openNowPlayingMenu}
 							onOpenQueue={() => setPhonePanel("queue")}

@@ -9,6 +9,9 @@ import { systemViewTracks } from "../utils/views";
 import {
 	albumKeyOf, folderTracks, groupAlbums, groupArtists, hasFolders, subfolders, type TrackGroup,
 } from "../utils/groups";
+import {
+	groupAlbumArtists, groupDecades, groupFormats, groupGenres, groupYears, tracksForYearView,
+} from "../utils/browseGroups";
 import { notifyError, notifyInfo } from "../utils/notify";
 import { useHiddenEverywherePaths, useLinkedArtistsByPath } from "../utils/statsKeys";
 import { useGroupCovers } from "./useGroupCovers";
@@ -25,6 +28,15 @@ export type LibraryGroupCatalog = {
 	artistsByKey: Map<string, TrackGroup>;
 	listedArtists: TrackGroup[];
 	albumsByKey: Map<string, TrackGroup>;
+	genres: TrackGroup[];
+	genresByKey: Map<string, TrackGroup>;
+	years: TrackGroup[];
+	decades: TrackGroup[];
+	yearsByKey: Map<string, TrackGroup>;
+	albumArtists: TrackGroup[];
+	albumArtistsByKey: Map<string, TrackGroup>;
+	formats: TrackGroup[];
+	formatsByKey: Map<string, TrackGroup>;
 	showFolders: boolean;
 	pinned: PinnedPlaylist[];
 	tagCounts: Map<string, number>;
@@ -73,6 +85,25 @@ export function useLibraryGroupCatalog({
 	const artistsByKey = useMemo(() => new Map(artists.map(g => [g.key, g])), [artists]);
 	const listedArtists = useMemo(() => artists.filter(group => group.listed), [artists]);
 	const albumsByKey = useMemo(() => new Map(albums.map(g => [g.key, g])), [albums]);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- names are translated
+	const genres = useMemo(() => groupGenres(browseFiles), [browseFiles, language]);
+	const genresByKey = useMemo(() => new Map(genres.map(g => [g.key, g])), [genres]);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- names are translated
+	const years = useMemo(() => groupYears(browseFiles), [browseFiles, language]);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- names are translated
+	const decades = useMemo(() => groupDecades(browseFiles), [browseFiles, language]);
+	const yearsByKey = useMemo(() => {
+		const map = new Map<string, TrackGroup>();
+		for (const group of decades) map.set(group.key, group);
+		for (const group of years) map.set(group.key, group);
+		return map;
+	}, [years, decades]);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- names are translated
+	const albumArtists = useMemo(() => groupAlbumArtists(browseFiles), [browseFiles, language]);
+	const albumArtistsByKey = useMemo(() => new Map(albumArtists.map(g => [g.key, g])), [albumArtists]);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- names are translated
+	const formats = useMemo(() => groupFormats(browseFiles), [browseFiles, language]);
+	const formatsByKey = useMemo(() => new Map(formats.map(g => [g.key, g])), [formats]);
 	const showFolders = useMemo(() => hasFolders(browseFiles), [browseFiles]);
 
 	const pinned = useMemo((): PinnedPlaylist[] => {
@@ -142,6 +173,15 @@ export function useLibraryGroupCatalog({
 		artistsByKey,
 		listedArtists,
 		albumsByKey,
+		genres,
+		genresByKey,
+		years,
+		decades,
+		yearsByKey,
+		albumArtists,
+		albumArtistsByKey,
+		formats,
+		formatsByKey,
 		showFolders,
 		pinned,
 		tagCounts,
@@ -158,17 +198,42 @@ export function useLibraryViewGroup({
 	settings,
 	artistsByKey,
 	albumsByKey,
+	genresByKey,
+	yearsByKey,
+	albumArtistsByKey,
+	formatsByKey,
 }: {
 	listView: View;
 	browseFiles: Track[];
 	settings: PlayerSettings;
 	artistsByKey: Map<string, TrackGroup>;
 	albumsByKey: Map<string, TrackGroup>;
+	genresByKey: Map<string, TrackGroup>;
+	yearsByKey: Map<string, TrackGroup>;
+	albumArtistsByKey: Map<string, TrackGroup>;
+	formatsByKey: Map<string, TrackGroup>;
 }): LibraryViewGroup {
 	const currentGroup = useMemo((): TrackGroup | null => {
 		switch (listView.kind) {
 			case "artist": return artistsByKey.get(listView.id) ?? null;
 			case "album": return albumsByKey.get(listView.id) ?? null;
+			case "genre": return genresByKey.get(listView.id) ?? null;
+			case "year": {
+				const known = yearsByKey.get(listView.id);
+				if (known) return known;
+				const tracks = tracksForYearView(browseFiles, listView.id);
+				if (tracks.length === 0) return null;
+				return {
+					key: listView.id,
+					name: listView.id,
+					subtitle: null,
+					year: null,
+					tracks,
+					listed: true,
+				};
+			}
+			case "albumArtist": return albumArtistsByKey.get(listView.id) ?? null;
+			case "format": return formatsByKey.get(listView.id) ?? null;
 			case "folder": return {
 				key: listView.id,
 				name: listView.id ? lastSegment(listView.id) : lastSegment(settings.lastPath),
@@ -179,7 +244,10 @@ export function useLibraryViewGroup({
 			};
 			default: return null;
 		}
-	}, [listView, artistsByKey, albumsByKey, browseFiles, settings.lastPath]);
+	}, [
+		listView, artistsByKey, albumsByKey, genresByKey, yearsByKey,
+		albumArtistsByKey, formatsByKey, browseFiles, settings.lastPath,
+	]);
 
 	const artistAlbums = useMemo(() => {
 		if (listView.kind !== "artist" || !currentGroup) return [];

@@ -73,6 +73,14 @@ export type LibraryShellPropsFromModelArgs = {
 	setArtistsFilter: (filter: string) => void;
 	albumsFilter: string;
 	setAlbumsFilter: (filter: string) => void;
+	genresFilter: string;
+	setGenresFilter: (filter: string) => void;
+	yearsFilter: string;
+	setYearsFilter: (filter: string) => void;
+	albumArtistsFilter: string;
+	setAlbumArtistsFilter: (filter: string) => void;
+	formatsFilter: string;
+	setFormatsFilter: (filter: string) => void;
 	currentTag: UserTag | null;
 	deleteTag: (target: UserTag) => Promise<void>;
 	goBack: () => void;
@@ -120,7 +128,10 @@ export type LibraryShellPropsFromModelArgs = {
 	toggleRepeatMode: () => void;
 	sleep: ReturnType<typeof useSleepTimer>;
 	eq: import("../hooks/useEqualizer").EqualizerApi;
-	goToEntries: (track: Track, everywhere?: boolean) => MenuEntry[];
+	goToSections: (track: Track, everywhere?: boolean) => import("../hooks/menus/goToEntries").GoToSection[];
+	hasGoTo: (track: Track, everywhere?: boolean) => boolean;
+	goTo: { track: Track; everywhere?: boolean; onNavigate?: () => void } | null;
+	setGoTo: (state: { track: Track; everywhere?: boolean; onNavigate?: () => void } | null) => void;
 	liveClipboardTags: () => string[];
 	copyTrackTags: (track: Track) => void;
 	pasteTrackTags: (tracks: Track[]) => void;
@@ -209,6 +220,11 @@ export function libraryShellPropsFromModel(a: LibraryShellPropsFromModelArgs): L
 				playlists: a.playlists.playlists.length > 0,
 				tags: a.tags.tags.length > 0,
 				incomplete: Object.values(gaps).some(n => n > 0),
+				more: a.catalog.genres.length > 0
+					|| a.catalog.years.length > 0
+					|| a.catalog.decades.length > 0
+					|| a.catalog.albumArtists.length > 0
+					|| a.catalog.formats.length > 1,
 			};
 			return content;
 		})(),
@@ -256,6 +272,19 @@ export function libraryShellPropsFromModel(a: LibraryShellPropsFromModelArgs): L
 		albums: a.catalog.albums,
 		albumsFilter: a.albumsFilter,
 		setAlbumsFilter: a.setAlbumsFilter,
+		genres: a.catalog.genres,
+		genresFilter: a.genresFilter,
+		setGenresFilter: a.setGenresFilter,
+		years: a.catalog.years,
+		decades: a.catalog.decades,
+		yearsFilter: a.yearsFilter,
+		setYearsFilter: a.setYearsFilter,
+		albumArtists: a.catalog.albumArtists,
+		albumArtistsFilter: a.albumArtistsFilter,
+		setAlbumArtistsFilter: a.setAlbumArtistsFilter,
+		formats: a.catalog.formats,
+		formatsFilter: a.formatsFilter,
+		setFormatsFilter: a.setFormatsFilter,
 		currentTag: a.currentTag,
 		deleteTag: a.deleteTag,
 		goBack: a.goBack,
@@ -332,7 +361,10 @@ export function libraryShellPropsFromModel(a: LibraryShellPropsFromModelArgs): L
 		toggleRepeatMode: a.toggleRepeatMode,
 		sleep: a.sleep,
 		eq: a.eq,
-		goToEntries: a.goToEntries,
+		goToSections: a.goToSections,
+		hasGoTo: a.hasGoTo,
+		goTo: a.goTo,
+		setGoTo: a.setGoTo,
 		liveClipboardTags: a.liveClipboardTags,
 		copyTrackTags: a.copyTrackTags,
 		pasteTrackTags: a.pasteTrackTags,

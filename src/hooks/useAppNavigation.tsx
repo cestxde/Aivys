@@ -6,14 +6,27 @@ import { useBackLayer } from "./useBackLayer";
 import type { Track, View } from "../types";
 import type { Screen } from "../app/types";
 import {
-	ALBUMS_VIEW, ARTISTS_VIEW, LIBRARY_VIEW, PLAYLISTS_VIEW, ROOT_FOLDER_VIEW, TAGS_VIEW, viewKeyOf,
+	ALBUMS_VIEW, ARTISTS_VIEW, GENRES_VIEW, YEARS_VIEW, ALBUM_ARTISTS_VIEW, FORMATS_VIEW,
+	LIBRARY_VIEW, MORE_VIEW, PLAYLISTS_VIEW, ROOT_FOLDER_VIEW, TAGS_VIEW, viewKeyOf,
 } from "../app/views";
+
+/** Flat item pages: jumping to another item of the same kind replaces, it does not stack. */
+const FLAT_ITEM_KINDS = new Set<View["kind"]>([
+	"artist", "album", "genre", "year", "albumArtist", "format", "tag", "playlist", "gap",
+]);
+
+const isFlatSiblingReplace = (current: View, next: View): boolean =>
+	current.kind === next.kind && FLAT_ITEM_KINDS.has(current.kind);
 
 export interface UseAppNavigationOptions {
 	playlists: { playlists: { id: string }[] };
 	tagsById: Map<string, unknown>;
 	artistsByKey: Map<string, unknown>;
 	albumsByKey: Map<string, unknown>;
+	genresByKey?: Map<string, unknown>;
+	yearsByKey?: Map<string, unknown>;
+	albumArtistsByKey?: Map<string, unknown>;
+	formatsByKey?: Map<string, unknown>;
 	files: Track[];
 	clearSearchRef: MutableRefObject<() => void>;
 	setRenamingId: (id: string | null) => void;
@@ -30,6 +43,10 @@ export function useAppNavigation({
 	tagsById,
 	artistsByKey,
 	albumsByKey,
+	genresByKey,
+	yearsByKey,
+	albumArtistsByKey,
+	formatsByKey,
 	files,
 	clearSearchRef,
 	setRenamingId,
@@ -46,9 +63,13 @@ export function useAppNavigation({
 			: requestedView.kind === "tag" && !tagsById.has(requestedView.id) && requestedView.id !== UNTAGGED_KEY ? TAGS_VIEW
 				: requestedView.kind === "artist" && !artistsByKey.has(requestedView.id) ? ARTISTS_VIEW
 					: requestedView.kind === "album" && !albumsByKey.has(requestedView.id) ? ALBUMS_VIEW
-						: requestedView.kind === "folder" && requestedView.id
-							&& !files.some(f => f.relPath.startsWith(`${requestedView.id}/`)) ? ROOT_FOLDER_VIEW
-							: requestedView;
+						: requestedView.kind === "genre" && genresByKey && !genresByKey.has(requestedView.id) ? GENRES_VIEW
+							: requestedView.kind === "year" && yearsByKey && !yearsByKey.has(requestedView.id) ? YEARS_VIEW
+								: requestedView.kind === "albumArtist" && albumArtistsByKey && !albumArtistsByKey.has(requestedView.id) ? ALBUM_ARTISTS_VIEW
+									: requestedView.kind === "format" && formatsByKey && !formatsByKey.has(requestedView.id) ? FORMATS_VIEW
+										: requestedView.kind === "folder" && requestedView.id
+											&& !files.some(f => f.relPath.startsWith(`${requestedView.id}/`)) ? ROOT_FOLDER_VIEW
+											: requestedView;
 	const viewKey = viewKeyOf(listView);
 	const [backTo, setBackTo] = useState<View | null>(null);
 	const [forwardViews, setForwardViews] = useState<{ view: View; backTo: View | null }[]>([]);
@@ -60,8 +81,13 @@ export function useAppNavigation({
 	};
 
 	const openView = (next: View, from?: View) => {
+		// Same page again (e.g. genre Other → Other from the detail panel): ignore.
+		if (viewKeyOf(next) === viewKeyOf(listView)) return;
+
 		if (next.kind === "settings") {
 			if (listView.kind !== "settings") setBackTo(listView);
+		} else if (from !== undefined && isFlatSiblingReplace(listView, next)) {
+			// Genre → other genre (etc.): keep the previous back target (list / More / …).
 		} else {
 			setBackTo(from ?? null);
 		}
@@ -81,6 +107,16 @@ export function useAppNavigation({
 			case "tag": return backTo ?? TAGS_VIEW;
 			case "artist": return backTo ?? ARTISTS_VIEW;
 			case "album": return backTo ?? ALBUMS_VIEW;
+			case "genre": return backTo ?? GENRES_VIEW;
+			case "year": return backTo ?? YEARS_VIEW;
+			case "albumArtist": return backTo ?? ALBUM_ARTISTS_VIEW;
+			case "format": return backTo ?? FORMATS_VIEW;
+			case "genres":
+			case "years":
+			case "albumArtists":
+			case "formats":
+				return backTo ?? MORE_VIEW;
+			case "more": return backTo ?? LIBRARY_VIEW;
 			case "folder":
 				return backTo ?? (listView.id ? { kind: "folder", id: listView.id.split("/").slice(0, -1).join("/") } : LIBRARY_VIEW);
 			case "settings": return backTo ?? LIBRARY_VIEW;
@@ -155,6 +191,8 @@ export function useAppNavigation({
 		setNowPlayingOpen(false);
 	};
 
+	const facetKey = (name: string) => name.trim().toLowerCase();
+
 	/** Open an artist's page from a link; back returns here. */
 	const canOpenArtist = (name: string) => artistsByKey.has(artistKey(name));
 	const openArtist = (name: string) => {
@@ -163,6 +201,31 @@ export function useAppNavigation({
 	const openAlbum = (track: import("../types").Track) => {
 		const key = albumKeyOf(track);
 		if (key && albumsByKey.has(key)) showView({ kind: "album", id: key }, listView);
+	};
+
+	/** Album-artist page only when that name is not also a regular artist. */
+	const canOpenAlbumArtist = (name: string) => {
+		const key = facetKey(name);
+		return !!key && !!albumArtistsByKey?.has(key) && !artistsByKey.has(key);
+	};
+	const openAlbumArtist = (name: string) => {
+		const key = facetKey(name);
+		if (canOpenAlbumArtist(name)) showView({ kind: "albumArtist", id: key }, listView);
+	};
+	const canOpenGenre = (name: string) => !!genresByKey?.has(facetKey(name));
+	const openGenre = (name: string) => {
+		const key = facetKey(name);
+		if (canOpenGenre(name)) showView({ kind: "genre", id: key }, listView);
+	};
+	const canOpenYear = (year: number) => !!yearsByKey?.has(String(year));
+	const openYear = (year: number) => {
+		if (canOpenYear(year)) showView({ kind: "year", id: String(year) }, listView);
+	};
+	const canOpenFormat = (name: string) =>
+		(formatsByKey?.size ?? 0) > 1 && !!formatsByKey?.has(facetKey(name));
+	const openFormat = (name: string) => {
+		const key = facetKey(name);
+		if (canOpenFormat(name)) showView({ kind: "format", id: key }, listView);
 	};
 
 	return {
@@ -178,6 +241,14 @@ export function useAppNavigation({
 		canOpenArtist,
 		openArtist,
 		openAlbum,
+		canOpenAlbumArtist,
+		openAlbumArtist,
+		canOpenGenre,
+		openGenre,
+		canOpenYear,
+		openYear,
+		canOpenFormat,
+		openFormat,
 		inLibrary,
 	};
 }

@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { MicVocal, Disc3, Folder, PencilLine, Play, Shuffle } from "lucide-react";
+import { MicVocal, Disc3, Folder, PencilLine, Play, Shuffle, Music2, Calendar, AudioLines } from "lucide-react";
 import { TagHeader } from "../components/TagHeader/TagHeader";
 import { UntaggedHeader } from "../components/UntaggedHeader/UntaggedHeader";
 import { GapHeader } from "../components/GapHeader/GapHeader";
@@ -128,6 +128,59 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						crumbs={listView.id ? folderCrumbs(listView.id, lastSegment(settings.lastPath), showView).slice(0, -1) : undefined}
 						backTitle={t("group.parentFolder")}
 						onBack={listView.id || backTo ? goBack : undefined}
+						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
+					/>
+				)}
+				{currentGroup && listView.kind === "genre" && (
+					<GroupHeader
+						kind={t("group.genre")}
+						icon={Music2}
+						title={currentGroup.name}
+						details={[currentGroup.subtitle]}
+						covers={groupCovers(currentGroup)}
+						rows={viewRows}
+						backTitle={t("group.allGenres")}
+						onBack={goBack}
+						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
+					/>
+				)}
+				{currentGroup && listView.kind === "year" && (
+					<GroupHeader
+						kind={t("group.year")}
+						icon={Calendar}
+						title={currentGroup.name}
+						details={[currentGroup.subtitle]}
+						covers={groupCovers(currentGroup)}
+						rows={viewRows}
+						backTitle={t("group.allYears")}
+						onBack={goBack}
+						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
+					/>
+				)}
+				{currentGroup && listView.kind === "albumArtist" && (
+					<GroupHeader
+						kind={t("group.albumArtist")}
+						icon={MicVocal}
+						round
+						title={currentGroup.name}
+						details={[currentGroup.subtitle]}
+						covers={groupCovers(currentGroup, 1)}
+						rows={viewRows}
+						backTitle={t("group.allAlbumArtists")}
+						onBack={goBack}
+						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
+					/>
+				)}
+				{currentGroup && listView.kind === "format" && (
+					<GroupHeader
+						kind={t("group.format")}
+						icon={AudioLines}
+						title={currentGroup.name}
+						details={[currentGroup.subtitle]}
+						covers={groupCovers(currentGroup)}
+						rows={viewRows}
+						backTitle={t("group.allFormats")}
+						onBack={goBack}
 						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
 					/>
 				)}

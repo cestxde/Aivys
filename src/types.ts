@@ -121,6 +121,17 @@ export type View =
     | { kind: 'album'; id: string }
     // `id` is the "/"-separated folder path, "" for the library root.
     | { kind: 'folder'; id: string }
+    /** Hub of extra browse facets (genres, years, …). */
+    | { kind: 'more' }
+    | { kind: 'genres' }
+    | { kind: 'genre'; id: string }
+    | { kind: 'years' }
+    /** Calendar year (`"2014"`), decade (`"2010s"`), or unknown. */
+    | { kind: 'year'; id: string }
+    | { kind: 'albumArtists' }
+    | { kind: 'albumArtist'; id: string }
+    | { kind: 'formats' }
+    | { kind: 'format'; id: string }
     | { kind: 'incomplete' }
     | { kind: 'gap'; id: IncompleteGap }
     | { kind: 'stats' }

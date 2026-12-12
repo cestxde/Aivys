@@ -48,6 +48,14 @@ interface TrackDetailPanelProps {
     onUnlinkArtist: (track: Track, name: string) => void;
     canOpenArtist: (name: string) => boolean;
     onOpenArtist: (name: string) => void;
+    canOpenAlbumArtist: (name: string) => boolean;
+    onOpenAlbumArtist: (name: string) => void;
+    canOpenGenre: (name: string) => boolean;
+    onOpenGenre: (name: string) => void;
+    canOpenYear: (year: number) => boolean;
+    onOpenYear: (year: number) => void;
+    canOpenFormat: (name: string) => boolean;
+    onOpenFormat: (name: string) => void;
     canOpenAlbum: (track: Track) => boolean;
     onOpenAlbum: (track: Track) => void;
     /** Full track actions menu (same as list context, without Play / Select). */
@@ -116,6 +124,14 @@ export const TrackDetailPanel = ({
     onUnlinkArtist,
     canOpenArtist,
     onOpenArtist,
+    canOpenAlbumArtist,
+    onOpenAlbumArtist,
+    canOpenGenre,
+    onOpenGenre,
+    canOpenYear,
+    onOpenYear,
+    canOpenFormat,
+    onOpenFormat,
     canOpenAlbum,
     onOpenAlbum,
     onOpenTrackMenu,
@@ -139,7 +155,6 @@ export const TrackDetailPanel = ({
     const tags = tagsOf(stats?.tags, tagsById);
     const artists = displayArtists(track);
     const technical = [
-        track.format?.toUpperCase() ?? null,
         track.bitrate ? t("detail.kbps", { value: Math.round(track.bitrate / 1000) }) : null,
         track.sampleRate ? t("detail.khz", { value: (track.sampleRate / 1000).toFixed(1) }) : null,
     ].filter(Boolean).join(" · ");
@@ -268,7 +283,15 @@ export const TrackDetailPanel = ({
                 <DetailRow
                     label={t("detail.albumArtist")}
                     value={track.albumArtist && (
-                        <ArtistLinks line={track.albumArtist} artists={[track.albumArtist]} canOpen={canOpenArtist} onOpen={onOpenArtist} />
+                        <ArtistLinks
+                            line={track.albumArtist}
+                            artists={[track.albumArtist]}
+                            canOpen={(name) => canOpenArtist(name) || canOpenAlbumArtist(name)}
+                            onOpen={(name) => {
+                                if (canOpenArtist(name)) onOpenArtist(name);
+                                else onOpenAlbumArtist(name);
+                            }}
+                        />
                     )}
                 />
                 <DetailRow
@@ -292,11 +315,41 @@ export const TrackDetailPanel = ({
                         </span>
                     ) : null}
                 />
-                <DetailRow label={t("detail.year")} value={track.year != null ? String(track.year) : null} />
+                <DetailRow
+                    label={t("detail.year")}
+                    value={track.year != null
+                        ? (canOpenYear(track.year)
+                            ? <button className="artist-link" onClick={() => onOpenYear(track.year!)}>{track.year}</button>
+                            : String(track.year))
+                        : null}
+                />
                 <DetailRow label={t("detail.trackDisc")} value={trackDisc || null} />
-                <DetailRow label={t("detail.genre")} value={track.genre.length ? track.genre.join(", ") : null} />
+                <DetailRow
+                    label={t("detail.genre")}
+                    value={track.genre.length ? (
+                        <ArtistLinks
+                            line={track.genre.join(", ")}
+                            artists={track.genre}
+                            canOpen={canOpenGenre}
+                            onOpen={onOpenGenre}
+                        />
+                    ) : null}
+                />
                 <DetailRow label={t("detail.duration")} value={formatDuration(track.duration)} />
-                <DetailRow label={t("detail.format")} value={technical || null} />
+                <DetailRow
+                    label={t("detail.format")}
+                    value={(track.format || technical) ? (
+                        <>
+                            {track.format
+                                ? (canOpenFormat(track.format)
+                                    ? <button className="artist-link" onClick={() => onOpenFormat(track.format!)}>{track.format.toUpperCase()}</button>
+                                    : track.format.toUpperCase())
+                                : null}
+                            {track.format && technical ? " · " : null}
+                            {technical || null}
+                        </>
+                    ) : null}
+                />
                 <DetailRow label={t("detail.plays")} value={String(stats?.playCount ?? 0)} />
                 <DetailRow
                     label={t("detail.lastPlayed")}

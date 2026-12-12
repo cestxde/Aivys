@@ -1,5 +1,5 @@
 import { useCallback, useState, type ComponentType, type MouseEvent } from "react";
-import { ArrowUpDown, Check, ChevronDown, ChevronRight, MoreVertical, Plus } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, Check, ChevronDown, ChevronRight, MoreVertical, Plus } from "lucide-react";
 import type { TrackGroup } from "../../utils/groups";
 import { groupCovers } from "../../utils/groups";
 import { CoverMosaic } from "../PlaylistCover/PlaylistCover";
@@ -74,6 +74,9 @@ interface CollectionPageProps {
     /** Optional create action in the toolbar (e.g. new album). */
     onCreate?: () => void;
     createLabel?: string;
+    /** Optional back control (e.g. genres → More hub). */
+    onBack?: () => void;
+    backTitle?: string;
 }
 
 /** How many cards are rendered before "Show more" (big libraries). */
@@ -106,6 +109,8 @@ export const CollectionPage = ({
     sections,
     onCreate,
     createLabel,
+    onBack,
+    backTitle,
 }: CollectionPageProps) => {
     const [limits, setLimits] = useRememberedState<Record<string, number>>(`${memoryKey}.limits`, {});
     // Sections whose folding the user flipped from their default.
@@ -226,6 +231,17 @@ export const CollectionPage = ({
     return (
         <div className="playlists-page" data-density={density} ref={scrollRef} onScroll={onPageScroll}>
             <div className="playlists-toolbar">
+                {onBack && (
+                    <button
+                        type="button"
+                        className="playlists-back"
+                        title={backTitle ?? t("common.back")}
+                        aria-label={backTitle ?? t("common.back")}
+                        onClick={onBack}
+                    >
+                        <ArrowLeft size={18} />
+                    </button>
+                )}
                 <h1 className="playlists-title">{title}</h1>
                 <SearchInput
                     className="playlists-filter"

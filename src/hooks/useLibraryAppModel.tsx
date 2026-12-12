@@ -32,6 +32,7 @@ import { useTagClipboard } from "../utils/tagClipboard";
 import { t, useI18n } from "../i18n";
 import { type ListRow, type Track, type UserTag } from "../types";
 import {
+	CARD_PAGES,
 	type Screen, VOLUME_STEP, SEEK_STEP,
 	type EditorState, type TagDialogState, type CategoryDialogState,
 } from "../app/types";
@@ -76,6 +77,7 @@ export function useLibraryAppModel({
 	const [menu, setMenu] = useState<{ x: number; y: number; entries: MenuEntry[] } | null>(null);
 	const [editor, setEditor] = useState<EditorState | null>(null);
 	const [addTo, setAddTo] = useState<Track[] | null>(null);
+	const [goTo, setGoTo] = useState<{ track: Track; everywhere?: boolean; onNavigate?: () => void } | null>(null);
 	const [m3uMissing, setM3uMissing] = useState<M3uMissingGroup[] | null>(null);
 	const [tagDialog, setTagDialog] = useState<TagDialogState | null>(null);
 	const [categoryDialog, setCategoryDialog] = useState<CategoryDialogState | null>(null);
@@ -157,12 +159,24 @@ export function useLibraryAppModel({
 		canOpenArtist,
 		openArtist,
 		openAlbum,
+		canOpenAlbumArtist,
+		openAlbumArtist,
+		canOpenGenre,
+		openGenre,
+		canOpenYear,
+		openYear,
+		canOpenFormat,
+		openFormat,
 		inLibrary,
 	} = useAppNavigation({
 		playlists,
 		tagsById: tags.byId,
 		artistsByKey: catalog.artistsByKey,
 		albumsByKey: catalog.albumsByKey,
+		genresByKey: catalog.genresByKey,
+		yearsByKey: catalog.yearsByKey,
+		albumArtistsByKey: catalog.albumArtistsByKey,
+		formatsByKey: catalog.formatsByKey,
 		files,
 		clearSearchRef,
 		setRenamingId,
@@ -180,6 +194,10 @@ export function useLibraryAppModel({
 		settings,
 		artistsByKey: catalog.artistsByKey,
 		albumsByKey: catalog.albumsByKey,
+		genresByKey: catalog.genresByKey,
+		yearsByKey: catalog.yearsByKey,
+		albumArtistsByKey: catalog.albumArtistsByKey,
+		formatsByKey: catalog.formatsByKey,
 	});
 
 	const currentTag = listView.kind === "tag" ? tags.byId.get(listView.id) ?? null : null;
@@ -318,7 +336,8 @@ export function useLibraryAppModel({
 
 	const {
 		closeMenu,
-		goToEntries,
+		goToSections,
+		hasGoTo,
 		trackMenu,
 		nowPlayingMenu,
 		selectionMenu,
@@ -366,6 +385,7 @@ export function useLibraryAppModel({
 		setMenu,
 		setTagPicker,
 		setAddTo,
+		setGoTo,
 		setEditing,
 		setAlbumEditor,
 		setTagDialog,
@@ -389,10 +409,17 @@ export function useLibraryAppModel({
 	const [tagsFilter, setTagsFilter] = useRememberedState("tags.filter", "");
 	const [artistsFilter, setArtistsFilter] = useRememberedState("artists.filter", "");
 	const [albumsFilter, setAlbumsFilter] = useRememberedState("albums.filter", "");
+	const [genresFilter, setGenresFilter] = useRememberedState("genres.filter", "");
+	const [yearsFilter, setYearsFilter] = useRememberedState("years.filter", "");
+	const [albumArtistsFilter, setAlbumArtistsFilter] = useRememberedState("albumArtists.filter", "");
+	const [formatsFilter, setFormatsFilter] = useRememberedState("formats.filter", "");
 
 	const cardPage = listView.kind === "playlists" || listView.kind === "tags"
-		|| listView.kind === "artists" || listView.kind === "albums" ? listView.kind : null;
-	const hasTrackList = !cardPage && listView.kind !== "settings" && listView.kind !== "stats" && listView.kind !== "incomplete";
+		|| listView.kind === "artists" || listView.kind === "albums"
+		|| listView.kind === "genres" || listView.kind === "years"
+		|| listView.kind === "albumArtists" || listView.kind === "formats"
+		? listView.kind : null;
+	const hasTrackList = !CARD_PAGES.includes(listView.kind);
 	const cardLayout = cardPage
 		? {
 			value: layouts[cardPage],
@@ -405,7 +432,11 @@ export function useLibraryAppModel({
 		: cardPage === "tags" ? { query: tagsFilter, placeholder: t("tags.filter"), onChange: setTagsFilter }
 			: cardPage === "artists" ? { query: artistsFilter, placeholder: t("collection.filterArtists"), onChange: setArtistsFilter }
 				: cardPage === "albums" ? { query: albumsFilter, placeholder: t("collection.filterAlbums"), onChange: setAlbumsFilter }
-					: null;
+					: cardPage === "genres" ? { query: genresFilter, placeholder: t("collection.filterGenres"), onChange: setGenresFilter }
+						: cardPage === "years" ? { query: yearsFilter, placeholder: t("collection.filterYears"), onChange: setYearsFilter }
+							: cardPage === "albumArtists" ? { query: albumArtistsFilter, placeholder: t("collection.filterAlbumArtists"), onChange: setAlbumArtistsFilter }
+								: cardPage === "formats" ? { query: formatsFilter, placeholder: t("collection.filterFormats"), onChange: setFormatsFilter }
+									: null;
 
 	const { queuePanel, detailPanel } = useLibraryShellPanels({
 		queue,
@@ -429,6 +460,14 @@ export function useLibraryAppModel({
 		tagChipMenu,
 		canOpenArtist,
 		openArtist,
+		canOpenAlbumArtist,
+		openAlbumArtist,
+		canOpenGenre,
+		openGenre,
+		canOpenYear,
+		openYear,
+		canOpenFormat,
+		openFormat,
 		albumsByKey: catalog.albumsByKey,
 		openAlbum,
 		nowPlayingMenu,
@@ -442,6 +481,8 @@ export function useLibraryAppModel({
 			files, trackStats, playlists, tracksByPath, layouts, setLayout, densities, setGridDensity,
 			playlistsFilter, setPlaylistsFilter, tagsFilter, setTagsFilter,
 			artistsFilter, setArtistsFilter, albumsFilter, setAlbumsFilter,
+			genresFilter, setGenresFilter, yearsFilter, setYearsFilter,
+			albumArtistsFilter, setAlbumArtistsFilter, formatsFilter, setFormatsFilter,
 			currentTag, renamingId, setRenamingId, settingCover, isPhone, activePath,
 		},
 		playlists: {
@@ -459,7 +500,7 @@ export function useLibraryAppModel({
 			queuePanel, detailPanel, currentTrack, isPlaying, togglePlay, onPrev, onNext,
 			previousTrack, nowPlayingOpen, setNowPlayingOpen, phonePanel, setPhonePanel,
 			leavePlayer, queue, element, isShuffle, repeatMode, seek, toggleShuffle,
-			toggleRepeatMode, sleep, eq, goToEntries, liveClipboardTags, copyTrackTags,
+			toggleRepeatMode, sleep, eq, goToSections, hasGoTo, liveClipboardTags, copyTrackTags,
 			pasteTrackTags, addTrackTags, canOpenArtist, openArtist, openAlbum, volume,
 			setVolume, playAt, removeFromQueue, setUpcoming, playNext, addToQueue, setPlayingFrom,
 		},
@@ -467,7 +508,7 @@ export function useLibraryAppModel({
 			setMenu, menu, closeMenu, updateDialogOpen, changelogOpen,
 			editing, saveMetadata, saveAlbumPackage, renameTrack, renameManyFromTags, fillManyFromNames, setEditing,
 			albumEditor, setAlbumEditor, showView,
-			m3uMissing, setM3uMissing, addTo, setAddTo, editor, setEditor,
+			m3uMissing, setM3uMissing, addTo, setAddTo, goTo, setGoTo, goToSections, editor, setEditor,
 			tagPicker, tagDialog, setTagPicker, mergeTag, setMergeTag, mergeTags,
 			saveTag, saveCategory, categoryDialog,
 		},

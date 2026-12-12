@@ -8,7 +8,8 @@ import { DEFAULT_SORT, type ListDisplay, type SortField, type ViewSort } from ".
  */
 export type SortScope =
     | 'library' | 'favorites' | 'recentlyPlayed' | 'mostPlayed' | 'hidden'
-    | 'tag' | 'artist' | 'album' | 'folder' | 'smart';
+    | 'tag' | 'artist' | 'album' | 'folder' | 'smart'
+    | 'genre' | 'year' | 'albumArtist' | 'format';
 
 export const sortScopeOf = (view: View, playlistType: 'manual' | 'smart' | null): SortScope | null => {
     switch (view.kind) {
@@ -18,7 +19,12 @@ export const sortScopeOf = (view: View, playlistType: 'manual' | 'smart' | null)
             return 'tag';
         case 'artist':
         case 'album':
-        case 'folder': return view.kind;
+        case 'folder':
+        case 'genre':
+        case 'year':
+        case 'albumArtist':
+        case 'format':
+            return view.kind;
         case 'playlist': return playlistType === 'smart' ? 'smart' : null;
         default: return null;
     }
@@ -38,6 +44,10 @@ const DEFAULTS: Record<SortScope, ViewSort> = {
     album: DEFAULT_SORT,
     folder: DEFAULT_SORT,
     smart: DEFAULT_SORT,
+    genre: DEFAULT_SORT,
+    year: DEFAULT_SORT,
+    albumArtist: DEFAULT_SORT,
+    format: DEFAULT_SORT,
 };
 
 // Device-local view preferences; a failing storage just means no memory.

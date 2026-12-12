@@ -8,6 +8,8 @@ export type LibraryModelShellBundles = {
 		| "files" | "trackStats" | "playlists" | "tracksByPath" | "layouts" | "setLayout" | "densities" | "setGridDensity"
 		| "playlistsFilter" | "setPlaylistsFilter" | "tagsFilter" | "setTagsFilter"
 		| "artistsFilter" | "setArtistsFilter" | "albumsFilter" | "setAlbumsFilter"
+		| "genresFilter" | "setGenresFilter" | "yearsFilter" | "setYearsFilter"
+		| "albumArtistsFilter" | "setAlbumArtistsFilter" | "formatsFilter" | "setFormatsFilter"
 		| "currentTag" | "renamingId" | "setRenamingId" | "settingCover" | "isPhone" | "activePath"
 	>;
 	playlists: Pick<LibraryShellPropsFromModelArgs,
@@ -25,7 +27,7 @@ export type LibraryModelShellBundles = {
 		| "queuePanel" | "detailPanel" | "currentTrack" | "isPlaying" | "togglePlay" | "onPrev" | "onNext"
 		| "previousTrack" | "nowPlayingOpen" | "setNowPlayingOpen" | "phonePanel" | "setPhonePanel"
 		| "leavePlayer" | "queue" | "element" | "isShuffle" | "repeatMode" | "seek" | "toggleShuffle"
-		| "toggleRepeatMode" | "sleep" | "eq" | "goToEntries" | "liveClipboardTags" | "copyTrackTags"
+		| "toggleRepeatMode" | "sleep" | "eq" | "goToSections" | "hasGoTo" | "liveClipboardTags" | "copyTrackTags"
 		| "pasteTrackTags" | "addTrackTags" | "canOpenArtist" | "openArtist" | "openAlbum" | "volume"
 		| "setVolume" | "playAt" | "removeFromQueue" | "setUpcoming" | "playNext" | "addToQueue"
 		| "setPlayingFrom"
@@ -34,7 +36,7 @@ export type LibraryModelShellBundles = {
 		| "setMenu" | "menu" | "closeMenu" | "updateDialogOpen" | "changelogOpen"
 		| "editing" | "saveMetadata" | "saveAlbumPackage" | "renameTrack" | "renameManyFromTags" | "fillManyFromNames"
 		| "setEditing" | "albumEditor" | "setAlbumEditor" | "showView"
-		| "m3uMissing" | "setM3uMissing" | "addTo" | "setAddTo" | "editor" | "setEditor"
+		| "m3uMissing" | "setM3uMissing" | "addTo" | "setAddTo" | "goTo" | "setGoTo" | "goToSections" | "editor" | "setEditor"
 		| "tagPicker" | "tagDialog" | "setTagPicker" | "mergeTag" | "setMergeTag" | "mergeTags"
 		| "saveTag" | "saveCategory" | "categoryDialog"
 	>;

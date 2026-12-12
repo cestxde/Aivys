@@ -18,7 +18,7 @@ createRoot(document.getElementById('root')!).render(
 )
 
 // Remove the static boot splash and reveal the window once React has painted
-// its first frame. The window starts hidden (tauri.conf.json `visible: false`)
+// its first frame. The window starts hidden (tauri.conf.json → visible: false)
 // so the user never sees an empty/white webview on startup.
 // Two rAFs ensure the browser has actually painted the React tree.
 requestAnimationFrame(() => {
