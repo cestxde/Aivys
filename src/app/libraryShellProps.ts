@@ -8,6 +8,7 @@ import type { GridDensity, LayoutPage } from "../hooks/usePageLayouts";
 import type { EqualizerApi } from "../hooks/useEqualizer";
 import type { SleepTimer } from "../hooks/useSleepTimer";
 import { usePins } from "../hooks/usePins";
+import type { useFavorites } from "../hooks/useFavorites";
 import { usePlaylists } from "../hooks/usePlaylists";
 import { useTags } from "../hooks/useTags";
 import { useTrackStats } from "../hooks/useTrackStats";
@@ -28,6 +29,7 @@ type TrackStatsStore = ReturnType<typeof useTrackStats>;
 type TagsStore = ReturnType<typeof useTags>;
 type PlaylistsStore = ReturnType<typeof usePlaylists>;
 type PinsStore = ReturnType<typeof usePins>;
+type FavoritesStore = ReturnType<typeof useFavorites>;
 type ViewSortsStore = ReturnType<typeof useViewSorts>;
 
 export type CardFilter = { query: string; placeholder: string; onChange: (query: string) => void };
@@ -101,6 +103,7 @@ export type LibraryAppShellProps = {
 	playlistMenu: (target: Playlist) => MenuEntry[];
 	setMenu: Dispatch<SetStateAction<{ x: number; y: number; entries: MenuEntry[] } | null>>;
 	pins: PinsStore;
+	favorites: FavoritesStore;
 	createPlaylist: () => void | Promise<unknown>;
 	openEditor: (playlist: Playlist | null) => void;
 	m3uDesktop: boolean;
@@ -138,6 +141,8 @@ export type LibraryAppShellProps = {
 	formats: TrackGroup[];
 	formatsFilter: string;
 	setFormatsFilter: (filter: string) => void;
+	favoritesFilter: string;
+	setFavoritesFilter: (filter: string) => void;
 	currentTag: UserTag | null;
 	deleteTag: (target: UserTag) => Promise<void>;
 	goBack: () => void;

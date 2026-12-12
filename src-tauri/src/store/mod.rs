@@ -13,6 +13,7 @@ pub(crate) mod index;
 pub(crate) mod playlists;
 pub(crate) mod settings;
 pub(crate) mod pins;
+pub(crate) mod favorites;
 pub(crate) mod tags;
 
 use serde::{Serialize, Serializer};

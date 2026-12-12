@@ -95,7 +95,9 @@ interface SidebarProps {
 const playsFrom = (item: View, key: string | null): boolean => {
     if (!key) return false;
     switch (item.kind) {
-        case "system": return key === `system:${item.id}`;
+        case "system":
+            return key === `system:${item.id}`
+                || (item.id === "favorites" && key === "favoriteTracks");
         case "playlists": return key.startsWith("playlist:");
         case "artists": return key.startsWith("artist:");
         case "albums": return key.startsWith("album:");
@@ -128,7 +130,13 @@ const isCurrent = (item: View, view: View): boolean => {
         case "stats": return view.kind === "stats";
         case "incomplete": return view.kind === "incomplete" || view.kind === "gap";
         case "settings": return view.kind === "settings";
-        case "system": return view.kind === "system" && item.id === view.id;
+        case "system":
+            if (item.id === "favorites") {
+                return (view.kind === "system" && view.id === "favorites")
+                    || view.kind === "favorites"
+                    || view.kind === "favoriteTracks";
+            }
+            return view.kind === "system" && item.id === view.id;
         default: return false;
     }
 };

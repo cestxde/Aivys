@@ -4,7 +4,8 @@ import type { PlaylistsLayout } from "../components/PlaylistsPage/PlaylistsPage"
 /** Collection pages with a grid / list switch. */
 export type LayoutPage =
 	| "playlists" | "artists" | "albums" | "tags"
-	| "genres" | "years" | "albumArtists" | "formats";
+	| "genres" | "years" | "albumArtists" | "formats"
+	| "favorites";
 
 /** How dense a collection card grid is. */
 export type GridDensity = "compact" | "comfortable" | "large";
@@ -23,6 +24,7 @@ const LEGACY_KEY = "aivys.playlistsLayout";
 const DEFAULTS: Layouts = {
 	playlists: "grid", artists: "grid", albums: "grid", tags: "grid",
 	genres: "grid", years: "grid", albumArtists: "grid", formats: "grid",
+	favorites: "grid",
 };
 const DEFAULT_DENSITY: GridDensity = "comfortable";
 const DENSITY_DEFAULTS: Densities = {
@@ -34,6 +36,7 @@ const DENSITY_DEFAULTS: Densities = {
 	years: DEFAULT_DENSITY,
 	albumArtists: DEFAULT_DENSITY,
 	formats: DEFAULT_DENSITY,
+	favorites: DEFAULT_DENSITY,
 };
 
 const isDensity = (value: unknown): value is GridDensity =>

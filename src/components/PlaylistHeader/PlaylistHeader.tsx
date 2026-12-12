@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ClipboardPaste, ImageOff, ImagePlus, Images, ListMusic, Pencil, Sparkles, Trash2, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, ClipboardPaste, Heart, ImageOff, ImagePlus, Images, ListMusic, Pencil, Sparkles, Trash2, SlidersHorizontal } from "lucide-react";
 import type { ListRow, Playlist } from "../../types";
 import { formatTotalDuration } from "../../utils/format";
 import { PlaylistCover } from "../PlaylistCover/PlaylistCover";
@@ -33,6 +33,8 @@ interface PlaylistHeaderProps {
     onApplyCoverToTracks?: (onBusy: (busy: boolean) => void) => void | Promise<unknown>;
     /** Export dropdown options (desktop). */
     exportEntries?: MenuEntry[];
+    /** Entity favorite toggle (independent of pin order). */
+    favorite?: { on: boolean; onToggle: () => void };
 }
 
 const COVER_SIZE = 120;
@@ -51,6 +53,7 @@ export const PlaylistHeader = ({
     onPasteCover,
     onApplyCoverToTracks,
     exportEntries = [],
+    favorite,
 }: PlaylistHeaderProps) => {
     const [draft, setDraft] = useState<string | null>(startRenaming ? playlist.name : null);
     // True while the playlist's cover is being written (a spinner shows over it).
@@ -174,9 +177,21 @@ export const PlaylistHeader = ({
 
                 <span className="playlist-summary">{summary}</span>
 
-                {(editable || exportEntries.length > 0) && (
+                {(editable || exportEntries.length > 0 || favorite) && (
                     <div className="playlist-actions">
                         <ExportMenuButton entries={exportEntries} disabled={rows.length === 0} />
+                        {favorite && (
+                            <button
+                                type="button"
+                                className={`playlist-favorite${favorite.on ? " is-favorite" : ""}`}
+                                onClick={favorite.onToggle}
+                                title={favorite.on ? t("common.removeFromFavorites") : t("common.addToFavorites")}
+                                aria-label={favorite.on ? t("common.removeFromFavorites") : t("common.addToFavorites")}
+                                aria-pressed={favorite.on}
+                            >
+                                <Heart size={16} fill={favorite.on ? "currentColor" : "none"} />
+                            </button>
+                        )}
                         <HeaderMenuButton
                             label={t("cover.menu")}
                             icon={<ImagePlus size={14} />}

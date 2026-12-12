@@ -7,7 +7,7 @@ import type { Track, View } from "../types";
 import type { Screen } from "../app/types";
 import {
 	ALBUMS_VIEW, ARTISTS_VIEW, GENRES_VIEW, YEARS_VIEW, ALBUM_ARTISTS_VIEW, FORMATS_VIEW,
-	LIBRARY_VIEW, MORE_VIEW, PLAYLISTS_VIEW, ROOT_FOLDER_VIEW, TAGS_VIEW, viewKeyOf,
+	FAVORITES_HUB, LIBRARY_VIEW, MORE_VIEW, PLAYLISTS_VIEW, ROOT_FOLDER_VIEW, TAGS_VIEW, viewKeyOf,
 } from "../app/views";
 
 /** Flat item pages: jumping to another item of the same kind replaces, it does not stack. */
@@ -117,13 +117,19 @@ export function useAppNavigation({
 			case "formats":
 				return backTo ?? MORE_VIEW;
 			case "more": return backTo ?? LIBRARY_VIEW;
+			case "favoriteTracks":
+			case "favorites":
+				return backTo ?? FAVORITES_HUB;
 			case "folder":
 				return backTo ?? (listView.id ? { kind: "folder", id: listView.id.split("/").slice(0, -1).join("/") } : LIBRARY_VIEW);
 			case "settings": return backTo ?? LIBRARY_VIEW;
 			case "stats": return backTo ?? LIBRARY_VIEW;
 			case "incomplete": return backTo ?? LIBRARY_VIEW;
 			case "gap": return backTo ?? { kind: "incomplete" };
-			case "system": return listView.id === "library" ? null : backTo ?? LIBRARY_VIEW;
+			case "system":
+				if (listView.id === "library") return null;
+				if (listView.id === "favorites") return backTo ?? LIBRARY_VIEW;
+				return backTo ?? LIBRARY_VIEW;
 			default: return LIBRARY_VIEW;
 		}
 	};

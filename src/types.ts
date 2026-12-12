@@ -108,6 +108,17 @@ export type SystemView = 'library' | 'favorites' | 'recentlyPlayed' | 'mostPlaye
 /** A metadata gap on the Incomplete page. */
 export type IncompleteGap = 'noArtist' | 'noTitle' | 'noAlbum' | 'noCover' | 'noTags';
 
+/** Entities that can be favorited (tracks stay in track_state). */
+export type FavoriteKind =
+    | 'playlist'
+    | 'album'
+    | 'artist'
+    | 'tag'
+    | 'genre'
+    | 'year'
+    | 'albumArtist'
+    | 'folder';
+
 /** What the main track list shows. */
 export type View =
     | { kind: 'system'; id: SystemView }
@@ -134,6 +145,10 @@ export type View =
     | { kind: 'format'; id: string }
     | { kind: 'incomplete' }
     | { kind: 'gap'; id: IncompleteGap }
+    /** Favorites hub category: favorited artists / albums / … (not tracks). */
+    | { kind: 'favorites'; id: FavoriteKind }
+    /** Flat list of favorited tracks (playlists shortcut + hub “Tracks”). */
+    | { kind: 'favoriteTracks' }
     | { kind: 'stats' }
     | { kind: 'settings' };
 

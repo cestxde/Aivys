@@ -31,6 +31,22 @@
     opacity: 0.85;
 }
 
+.incomplete-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+}
+
+.incomplete-toggle input {
+    margin: 0;
+    accent-color: var(--accent);
+}
+
 .incomplete-gaps {
     display: flex;
     flex-direction: column;

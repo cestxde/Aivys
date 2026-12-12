@@ -1,5 +1,5 @@
 import { Fragment, useState, type ComponentType } from "react";
-import { ArrowLeft, ChevronRight, Folder, ImagePlus, MoreVertical } from "lucide-react";
+import { ArrowLeft, ChevronRight, Folder, Heart, ImagePlus, MoreVertical } from "lucide-react";
 import type { ListRow } from "../../types";
 import { formatTotalDuration } from "../../utils/format";
 import type { TrackGroup } from "../../utils/groups";
@@ -40,6 +40,8 @@ interface GroupHeaderProps {
     actions?: MenuEntry[];
     /** Export dropdown options (desktop); omitted when empty / on Android. */
     exportEntries?: MenuEntry[];
+    /** Entity favorite toggle (independent of pin order). */
+    favorite?: { on: boolean; onToggle: () => void };
     /** True while the group's own cover is being written (a spinner shows over it). */
     loading?: boolean;
 }
@@ -62,6 +64,7 @@ export const GroupHeader = ({
     coverActions = [],
     actions = [],
     exportEntries = [],
+    favorite,
     loading = false,
 }: GroupHeaderProps) => {
     const [viewing, setViewing] = useState(false);
@@ -116,9 +119,21 @@ export const GroupHeader = ({
                 <h1 className="playlist-name" title={title}>{title}</h1>
                 <span className="playlist-summary">{summary}</span>
 
-                {(actions.length > 0 || coverActions.length > 0 || exportEntries.length > 0) && (
+                {(actions.length > 0 || coverActions.length > 0 || exportEntries.length > 0 || favorite) && (
                     <div className="playlist-actions">
                         <ExportMenuButton entries={exportEntries} disabled={rows.length === 0} />
+                        {favorite && (
+                            <button
+                                type="button"
+                                className={`playlist-favorite${favorite.on ? " is-favorite" : ""}`}
+                                onClick={favorite.onToggle}
+                                title={favorite.on ? t("common.removeFromFavorites") : t("common.addToFavorites")}
+                                aria-label={favorite.on ? t("common.removeFromFavorites") : t("common.addToFavorites")}
+                                aria-pressed={favorite.on}
+                            >
+                                <Heart size={16} fill={favorite.on ? "currentColor" : "none"} />
+                            </button>
+                        )}
                         <HeaderMenuButton
                             label={t("cover.menu")}
                             icon={<ImagePlus size={14} />}

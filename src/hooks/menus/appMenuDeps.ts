@@ -35,6 +35,10 @@ export interface AppMenuDeps {
 	currentTag: UserTag | null;
 	manualPlaylist: Playlist | null;
 	pins: { isPinned: (kind: PinKind, key: string) => boolean; setPinned: (kind: PinKind, key: string, on: boolean) => void };
+	favorites: {
+		isFavorite: (kind: import("../../types").FavoriteKind, key: string) => boolean;
+		setFavorite: (kind: import("../../types").FavoriteKind, key: string, on: boolean) => void;
+	};
 	playlists: {
 		removeItems: (id: string, itemIds: string[]) => void;
 		setCover: (id: string, data: string) => Promise<unknown> | void;

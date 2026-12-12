@@ -13,7 +13,8 @@ export type SortScope =
 
 export const sortScopeOf = (view: View, playlistType: 'manual' | 'smart' | null): SortScope | null => {
     switch (view.kind) {
-        case 'system': return view.id;
+        case 'system': return view.id === 'favorites' ? null : view.id;
+        case 'favoriteTracks': return 'favorites';
         case 'tag':
         case 'gap':
             return 'tag';

@@ -260,7 +260,8 @@ export function useLibraryListState({
 		return () => window.removeEventListener("paste", onPaste);
 	}, []);
 
-	const showsTrackList = !CARD_PAGES.includes(listView.kind);
+	const favoritesHub = listView.kind === "system" && listView.id === "favorites";
+	const showsTrackList = !CARD_PAGES.includes(listView.kind) && !favoritesHub;
 	const listKeysRef = useRef({
 		selectedCount: 0,
 		displayCount: 0,
@@ -294,15 +295,17 @@ export function useLibraryListState({
 		? "empty.search"
 		: listView.kind === "system"
 			? EMPTY_TEXT[listView.id]
-			: listView.kind === "tag"
-				? listView.id === UNTAGGED_KEY ? "empty.untagged" : "empty.tag"
-				: listView.kind === "gap"
-					? "empty.gap"
-					: currentGroup
-						? "empty.group"
-						: playlist?.type === "smart"
-							? "empty.smart"
-							: "empty.playlist");
+			: listView.kind === "favoriteTracks"
+				? EMPTY_TEXT.favoriteTracks
+				: listView.kind === "tag"
+					? listView.id === UNTAGGED_KEY ? "empty.untagged" : "empty.tag"
+					: listView.kind === "gap"
+						? "empty.gap"
+						: currentGroup
+							? "empty.group"
+							: playlist?.type === "smart"
+								? "empty.smart"
+								: "empty.playlist");
 
 	const handlePlayAll = () => {
 		if (displayFiles.length === 0) return;

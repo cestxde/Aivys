@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { ArrowLeft, Pencil, Tag, Trash2 } from "lucide-react";
+import { ArrowLeft, Heart, Pencil, Tag, Trash2 } from "lucide-react";
 import type { ListRow, UserTag } from "../../types";
 import { formatTotalDuration } from "../../utils/format";
 import { ExportMenuButton } from "../ExportMenuButton/ExportMenuButton";
@@ -17,10 +17,12 @@ interface TagHeaderProps {
     onDelete: () => void;
     /** Export dropdown options (desktop). */
     exportEntries?: MenuEntry[];
+    /** Entity favorite toggle (independent of pin order). */
+    favorite?: { on: boolean; onToggle: () => void };
 }
 
 /** Heading of a tag's track list: its color, name, summary and actions. */
-export const TagHeader = ({ tag, rows, onBack, onEdit, onDelete, exportEntries = [] }: TagHeaderProps) => {
+export const TagHeader = ({ tag, rows, onBack, onEdit, onDelete, exportEntries = [], favorite }: TagHeaderProps) => {
     const totalSeconds = rows.reduce((sum, row) => sum + row.track.duration, 0);
     const summary = [
         t("common.tracks", { count: rows.length }),
@@ -53,6 +55,18 @@ export const TagHeader = ({ tag, rows, onBack, onEdit, onDelete, exportEntries =
                 <span className="playlist-summary">{summary}</span>
                 <div className="playlist-actions">
                     <ExportMenuButton entries={exportEntries} disabled={rows.length === 0} />
+                    {favorite && (
+                        <button
+                            type="button"
+                            className={`playlist-favorite${favorite.on ? " is-favorite" : ""}`}
+                            onClick={favorite.onToggle}
+                            title={favorite.on ? t("common.removeFromFavorites") : t("common.addToFavorites")}
+                            aria-label={favorite.on ? t("common.removeFromFavorites") : t("common.addToFavorites")}
+                            aria-pressed={favorite.on}
+                        >
+                            <Heart size={16} fill={favorite.on ? "currentColor" : "none"} />
+                        </button>
+                    )}
                     <button className="playlist-action" onClick={onEdit}>
                         <Pencil size={14} /> {t("common.edit")}
                     </button>

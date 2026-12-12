@@ -7,11 +7,13 @@ import { tagTracks } from "../../utils/views";
 import { t } from "../../i18n";
 import { TAGS_VIEW } from "../../app/views";
 import type { AppMenuDeps } from "./appMenuDeps";
+import { menuBlock } from "./menuBlocks";
 
 export function createTagMenus(
 	deps: AppMenuDeps,
 	pinEntry: (kind: import("../usePins").PinKind, key: string) => MenuEntry,
-	exportMenuSection: (tracks: Track[], name: string) => MenuEntry[],
+	favoriteEntry: (kind: import("../../types").FavoriteKind, key: string) => MenuEntry,
+	exportMenuItem: (tracks: Track[], name: string) => MenuEntry | null,
 ) {
 	const {
 		listView, files, trackStats, tags, showView, playTracks, setAddTo, setTagDialog, setCategoryDialog,
@@ -67,22 +69,29 @@ export function createTagMenus(
 				icon: <Play size={16} />,
 				onSelect: () => playTracks(tracks, { kind: "tag", id: target.id }),
 			},
-			{
-				kind: "item",
-				label: t("common.addTo"),
-				icon: <ListPlus size={16} />,
-				onSelect: () => {
-					if (tracks.length > 0) setAddTo(tracks);
+			...menuBlock(
+				favoriteEntry("tag", target.id),
+				{
+					kind: "item",
+					label: t("common.addTo"),
+					icon: <ListPlus size={16} />,
+					onSelect: () => {
+						if (tracks.length > 0) setAddTo(tracks);
+					},
 				},
-			},
-			pinEntry("tag", target.id),
-			...exportMenuSection(tracks, target.name),
-			{ kind: "separator" },
-			{ kind: "item", label: t("common.edit"), icon: <Pencil size={16} />, onSelect: () => setTagDialog({ tag: target }) },
-			{ kind: "item", label: t("mergeTag.menu"), icon: <GitMerge size={16} />, disabled: tags.tags.length < 2, onSelect: () => setMergeTag(target) },
+			),
+			...menuBlock(
+				pinEntry("tag", target.id),
+				exportMenuItem(tracks, target.name),
+			),
+			...menuBlock(
+				{ kind: "item", label: t("common.edit"), icon: <Pencil size={16} />, onSelect: () => setTagDialog({ tag: target }) },
+				{ kind: "item", label: t("mergeTag.menu"), icon: <GitMerge size={16} />, disabled: tags.tags.length < 2, onSelect: () => setMergeTag(target) },
+			),
 			...tagCategoryEntries(target),
-			{ kind: "separator" },
-			{ kind: "item", label: t("common.delete"), icon: <Trash2 size={16} />, danger: true, onSelect: () => deleteTag(target) },
+			...menuBlock(
+				{ kind: "item", label: t("common.delete"), icon: <Trash2 size={16} />, danger: true, onSelect: () => deleteTag(target) },
+			),
 		];
 	};
 

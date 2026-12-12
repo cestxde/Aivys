@@ -14,12 +14,15 @@ import { displayTitle } from "../../utils/track";
 import { notifyError, notifyInfo } from "../../utils/notify";
 import { t } from "../../i18n";
 import type { AppMenuDeps } from "./appMenuDeps";
+import { menuBlock } from "./menuBlocks";
+import type { TagEntriesOpts } from "./tagEntries";
 
 export function createGroupMenus(
 	deps: AppMenuDeps,
-	tagEntries: (tracks: Track[]) => MenuEntry[],
-	exportMenuSection: (tracks: Track[], name: string) => MenuEntry[],
+	tagEntries: (tracks: Track[], copyFrom?: Track, opts?: TagEntriesOpts) => MenuEntry[],
+	exportMenuItem: (tracks: Track[], name: string) => MenuEntry | null,
 	pinEntry: (kind: import("../usePins").PinKind, key: string) => MenuEntry,
+	favoriteEntry: (kind: import("../../types").FavoriteKind, key: string) => MenuEntry,
 ) {
 	const { groupCoverStore, setSettingCover, saveMetadata, showView, playTracks, setAddTo, setAlbumEditor } = deps;
 
@@ -110,40 +113,44 @@ export function createGroupMenus(
 		];
 	};
 
-	/** Separator + nested "Cover" for artist/album context menus. */
-	const coverMenuSection = (kind: CoverKind, group: TrackGroup): MenuEntry[] => [
-		{ kind: "separator" },
-		{
-			kind: "submenu",
-			label: t("cover.menu"),
-			icon: <ImagePlus size={16} />,
-			entries: coverEntries(kind, group),
-		},
-	];
+	const coverMenuItem = (kind: CoverKind, group: TrackGroup): MenuEntry => ({
+		kind: "submenu",
+		label: t("cover.menu"),
+		icon: <ImagePlus size={16} />,
+		entries: coverEntries(kind, group),
+	});
 
-	const groupMenu = (group: TrackGroup, open: View): MenuEntry[] => [
-		{ kind: "item", label: t("common.open"), icon: <FolderOpen size={16} />, onSelect: () => showView(open) },
-		{ kind: "item", label: t("common.play"), icon: <Play size={16} />, onSelect: () => playTracks(group.tracks, open) },
-		{ kind: "separator" },
-		{ kind: "item", label: t("common.addTo"), icon: <ListPlus size={16} />, onSelect: () => setAddTo(group.tracks) },
-		...(open.kind === "album"
-			? [{
-				kind: "item" as const,
-				label: t("album.edit"),
-				icon: <PencilLine size={16} />,
-				onSelect: () => setAlbumEditor({
-					tracks: group.tracks,
-					mode: "edit",
-					seed: albumEditorSeedFromGroup(group),
-				}),
-			}]
-			: []),
-		...tagEntries(group.tracks),
-		...exportMenuSection(group.tracks, group.name),
-		...(open.kind === "artist" || open.kind === "album"
-			? [{ kind: "separator" as const }, pinEntry(open.kind, group.key), ...coverMenuSection(open.kind, group)]
-			: []),
-	];
+	const groupMenu = (group: TrackGroup, open: View): MenuEntry[] => {
+		const canFavorite = open.kind === "artist" || open.kind === "album" || open.kind === "genre"
+			|| open.kind === "year" || open.kind === "albumArtist" || open.kind === "folder";
+		const canPin = open.kind === "artist" || open.kind === "album";
+		return [
+			{ kind: "item", label: t("common.open"), icon: <FolderOpen size={16} />, onSelect: () => showView(open) },
+			{ kind: "item", label: t("common.play"), icon: <Play size={16} />, onSelect: () => playTracks(group.tracks, open) },
+			...menuBlock(
+				canFavorite ? favoriteEntry(open.kind, group.key) : null,
+				{ kind: "item", label: t("common.addTo"), icon: <ListPlus size={16} />, onSelect: () => setAddTo(group.tracks) },
+				open.kind === "album"
+					? {
+						kind: "item" as const,
+						label: t("album.edit"),
+						icon: <PencilLine size={16} />,
+						onSelect: () => setAlbumEditor({
+							tracks: group.tracks,
+							mode: "edit",
+							seed: albumEditorSeedFromGroup(group),
+						}),
+					}
+					: null,
+				...tagEntries(group.tracks, undefined, { flatWhenAlone: true, trailingSeparator: false }),
+			),
+			...menuBlock(
+				canPin ? pinEntry(open.kind, group.key) : null,
+				exportMenuItem(group.tracks, group.name),
+				canPin ? coverMenuItem(open.kind, group) : null,
+			),
+		];
+	};
 
 	return { groupMenu, coverEntries, pasteCover, applyCoverToTracks };
 }

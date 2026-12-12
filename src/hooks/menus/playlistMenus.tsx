@@ -1,26 +1,38 @@
 import {
-	ClipboardPaste, Download, FolderDown, FolderOpen, ImageOff, ImagePlus, Images, ListPlus, Play, Trash2,
+	ClipboardPaste, FolderOpen, ImageOff, ImagePlus, Images, ListPlus, Play, Trash2,
 } from "lucide-react";
 import type { MenuEntry } from "../../components/ContextMenu/ContextMenu";
-import type { Playlist } from "../../types";
+import type { Playlist, Track } from "../../types";
 import { androidStorage } from "../../utils/androidStorage";
 import { cropToSquare } from "../../utils/coverCrop";
 import { cropImage, pickFile } from "../../utils/image";
 import { notifyError } from "../../utils/notify";
 import { t } from "../../i18n";
 import type { AppMenuDeps } from "./appMenuDeps";
+import { menuBlock } from "./menuBlocks";
+import type { TagEntriesOpts } from "./tagEntries";
 
 export function createPlaylistMenu(
 	deps: AppMenuDeps,
 	pinEntry: (kind: import("../usePins").PinKind, key: string) => MenuEntry,
+	favoriteEntry: (kind: import("../../types").FavoriteKind, key: string) => MenuEntry,
+	tagEntries: (
+		tracks: Track[] | (() => Promise<Track[]>),
+		copyFrom?: Track,
+		opts?: TagEntriesOpts,
+	) => MenuEntry[],
+	exportMenuItem: (
+		tracks: Track[] | (() => Promise<Track[]>),
+		name: string,
+	) => MenuEntry | null,
 	applyCoverToTracks: (
-		tracks: import("../../types").Track[],
+		tracks: Track[],
 		coverPath: string,
 		onBusy?: (busy: boolean) => void,
 	) => void | Promise<void>,
 	pasteCover: (use: (data: string) => void) => void,
 ) {
-	const { showView, playPlaylist, tracksOf, setAddTo, deletePlaylist, m3uDesktop, playlists } = deps;
+	const { showView, playPlaylist, tracksOf, setAddTo, deletePlaylist, playlists } = deps;
 
 	const choosePlaylistCover = (target: Playlist) => {
 		pickFile().then(async file => {
@@ -65,17 +77,14 @@ export function createPlaylistMenu(
 		}] : []),
 	];
 
-	const coverMenuSection = (target: Playlist): MenuEntry[] => {
-		if (target.readOnly) return [];
-		return [
-			{ kind: "separator" },
-			{
-				kind: "submenu",
-				label: t("cover.menu"),
-				icon: <ImagePlus size={16} />,
-				entries: coverEntries(target),
-			},
-		];
+	const coverMenuItem = (target: Playlist): MenuEntry | null => {
+		if (target.readOnly) return null;
+		return {
+			kind: "submenu",
+			label: t("cover.menu"),
+			icon: <ImagePlus size={16} />,
+			entries: coverEntries(target),
+		};
 	};
 
 	return (target: Playlist): MenuEntry[] => [
@@ -86,54 +95,34 @@ export function createPlaylistMenu(
 			icon: <Play size={16} />,
 			onSelect: () => playPlaylist(target),
 		},
-		{
-			kind: "item",
-			label: t("common.addTo"),
-			icon: <ListPlus size={16} />,
-			onSelect: async () => {
-				const tracks = await tracksOf(target);
-				if (tracks.length > 0) setAddTo(tracks);
-			},
-		},
-		pinEntry("playlist", target.id),
-		...(m3uDesktop ? [
-			{ kind: "separator" } as const,
+		...menuBlock(
+			favoriteEntry("playlist", target.id),
 			{
-				kind: "submenu" as const,
-				label: t("export.menu"),
-				icon: <Download size={16} />,
-				entries: [
-					{
-						kind: "item" as const,
-						label: t("export.m3uRelative"),
-						icon: <Download size={16} />,
-						onSelect: () => void tracksOf(target).then(tracks => deps.exportTracksAsM3u(tracks, target.name, "relative")),
-					},
-					{
-						kind: "item" as const,
-						label: t("export.m3uAbsolute"),
-						icon: <Download size={16} />,
-						onSelect: () => void tracksOf(target).then(tracks => deps.exportTracksAsM3u(tracks, target.name, "absolute")),
-					},
-					{
-						kind: "item" as const,
-						label: t("export.folder"),
-						icon: <FolderDown size={16} />,
-						onSelect: () => void tracksOf(target).then(tracks => deps.exportTracksAsFolder(tracks, target.name)),
-					},
-				],
+				kind: "item",
+				label: t("common.addTo"),
+				icon: <ListPlus size={16} />,
+				onSelect: async () => {
+					const tracks = await tracksOf(target);
+					if (tracks.length > 0) setAddTo(tracks);
+				},
 			},
-		] : []),
-		...coverMenuSection(target),
-		...(target.readOnly ? [] : [
-			{ kind: "separator" } as const,
-			{
-				kind: "item" as const,
-				label: t("common.delete"),
-				icon: <Trash2 size={16} />,
-				danger: true,
-				onSelect: () => deletePlaylist(target),
-			},
-		]),
+			...tagEntries(() => tracksOf(target), undefined, { flatWhenAlone: true, trailingSeparator: false }),
+		),
+		...menuBlock(
+			pinEntry("playlist", target.id),
+			exportMenuItem(() => tracksOf(target), target.name),
+			coverMenuItem(target),
+		),
+		...menuBlock(
+			target.readOnly
+				? null
+				: {
+					kind: "item" as const,
+					label: t("common.delete"),
+					icon: <Trash2 size={16} />,
+					danger: true,
+					onSelect: () => deletePlaylist(target),
+				},
+		),
 	];
 }

@@ -178,6 +178,8 @@ pub fn run() {
             reorder_tag_categories,
             list_pins,
             set_pinned,
+            list_favorites,
+            set_favorite_item,
             list_group_covers,
             set_group_cover,
             list_playlists,

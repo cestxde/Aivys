@@ -10,10 +10,11 @@ export type LibraryModelShellBundles = {
 		| "artistsFilter" | "setArtistsFilter" | "albumsFilter" | "setAlbumsFilter"
 		| "genresFilter" | "setGenresFilter" | "yearsFilter" | "setYearsFilter"
 		| "albumArtistsFilter" | "setAlbumArtistsFilter" | "formatsFilter" | "setFormatsFilter"
+		| "favoritesFilter" | "setFavoritesFilter"
 		| "currentTag" | "renamingId" | "setRenamingId" | "settingCover" | "isPhone" | "activePath"
 	>;
 	playlists: Pick<LibraryShellPropsFromModelArgs,
-		| "playTracks" | "playPlaylist" | "playingIn" | "playlistMenu" | "pins" | "createPlaylist" | "openEditor"
+		| "playTracks" | "playPlaylist" | "playingIn" | "playlistMenu" | "pins" | "favorites" | "createPlaylist" | "openEditor"
 		| "m3uDesktop" | "importM3uPlaylist" | "tags" | "tracksOfTag" | "moveTag" | "categoryMenu"
 		| "setTagDialog" | "setCategoryDialog" | "deleteTag" | "goBack" | "backTo"
 		| "exportMenuEntries" | "coverEntries" | "pasteCover" | "applyCoverToTracks" | "deletePlaylist"

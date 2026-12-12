@@ -273,6 +273,31 @@
     color: var(--danger);
 }
 
+/* Icon-only entity favorite in headers (same crimson as the player heart). */
+.playlist-favorite {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text-h);
+    cursor: pointer;
+    opacity: 0.65;
+    transition: opacity 0.1s, color 0.1s, background 0.1s;
+}
+
+.playlist-favorite:hover {
+    opacity: 1;
+    background: var(--surface);
+}
+
+.playlist-favorite.is-favorite {
+    color: var(--favorite);
+    opacity: 1;
+}
+
 /* Narrow page column (phone, or desktop with the side panel taking space):
    cover + info in one grid row. Avoid display:contents + multi-row cover spans —
    those left an empty band under the title when kind/summary/actions collapsed. */

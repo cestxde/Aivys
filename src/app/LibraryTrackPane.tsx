@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { MicVocal, Disc3, Folder, PencilLine, Play, Shuffle, Music2, Calendar, AudioLines } from "lucide-react";
+import { ArrowLeft, MicVocal, Disc3, Folder, PencilLine, Play, Shuffle, Music2, Calendar, AudioLines } from "lucide-react";
 import { TagHeader } from "../components/TagHeader/TagHeader";
 import { UntaggedHeader } from "../components/UntaggedHeader/UntaggedHeader";
 import { GapHeader } from "../components/GapHeader/GapHeader";
@@ -18,6 +18,7 @@ import { groupCovers, folderTracks } from "../utils/groups";
 import { androidStorage } from "../utils/androidStorage";
 import { t } from "../i18n";
 import { SYSTEM_TITLES, lastSegment, folderCrumbs } from "../app/views";
+import type { FavoriteKind } from "../types";
 import type { LibraryAppShellProps } from "./libraryShellProps";
 
 export function LibraryTrackPane(props: LibraryAppShellProps) {
@@ -31,8 +32,16 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 		rowSection, isSearching, sortLocked, handleShuffleView, handlePlayAll, listRef, onListScroll, isFiltering,
 		artistAlbums, playingIn, playTracks, groupMenu, files, currentSubfolders, activePath, looseFromIndex,
 		rowHint, albumNumber, emptyText, selectedKeys, selectRow, selectSpan, selectionMenu, trackMenu, setMenu, setAddTo,
-		setTagPicker, setEditing, setAlbumEditor, isPhone,
+		setTagPicker, setEditing, setAlbumEditor, isPhone, favorites,
 	} = props;
+
+	const entityFavorite = (kind: FavoriteKind, key: string) => {
+		const on = favorites.isFavorite(kind, key);
+		return {
+			on,
+			onToggle: () => void favorites.setFavorite(kind, key, !on),
+		};
+	};
 
 	// The main Library page only has a small title — collapsing it gains nothing.
 	const collapseEnabled = !(listView.kind === "system" && listView.id === "library");
@@ -59,6 +68,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						onEdit={() => setTagDialog({ tag: currentTag })}
 						onDelete={() => deleteTag(currentTag)}
 						exportEntries={m3uDesktop ? exportMenuEntries(displayFiles, currentTag.name) : undefined}
+						favorite={entityFavorite("tag", currentTag.id)}
 					/>
 				)}
 
@@ -85,6 +95,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						rows={viewRows}
 						backTitle={t("group.allArtists")}
 						onBack={goBack}
+						favorite={entityFavorite("artist", currentGroup.key)}
 						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
 						coverActions={coverEntries("artist", currentGroup)}
 						loading={settingCover?.kind === "artist" && settingCover.key === currentGroup.key}
@@ -101,6 +112,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						rows={viewRows}
 						backTitle={t("group.allAlbums")}
 						onBack={goBack}
+						favorite={entityFavorite("album", currentGroup.key)}
 						actions={[
 							{
 								kind: "item",
@@ -128,6 +140,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						crumbs={listView.id ? folderCrumbs(listView.id, lastSegment(settings.lastPath), showView).slice(0, -1) : undefined}
 						backTitle={t("group.parentFolder")}
 						onBack={listView.id || backTo ? goBack : undefined}
+						favorite={listView.id ? entityFavorite("folder", listView.id) : undefined}
 						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
 					/>
 				)}
@@ -141,6 +154,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						rows={viewRows}
 						backTitle={t("group.allGenres")}
 						onBack={goBack}
+						favorite={entityFavorite("genre", currentGroup.key)}
 						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
 					/>
 				)}
@@ -154,6 +168,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						rows={viewRows}
 						backTitle={t("group.allYears")}
 						onBack={goBack}
+						favorite={entityFavorite("year", currentGroup.key)}
 						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
 					/>
 				)}
@@ -168,6 +183,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 						rows={viewRows}
 						backTitle={t("group.allAlbumArtists")}
 						onBack={goBack}
+						favorite={entityFavorite("albumArtist", currentGroup.key)}
 						exportEntries={exportMenuEntries(displayFiles, currentGroup.name)}
 					/>
 				)}
@@ -210,12 +226,25 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 							)
 							: undefined}
 						exportEntries={m3uDesktop ? exportMenuEntries(displayFiles, playlist.name) : undefined}
+						favorite={entityFavorite("playlist", playlist.id)}
 					/>
 				)}
 
 				{listView.kind === "system" && (
 					<div className="view-heading">
 						<h1 className="view-heading-title">{t(SYSTEM_TITLES[listView.id])}</h1>
+						<span className="view-heading-summary">{props.viewSummary}</span>
+					</div>
+				)}
+
+				{listView.kind === "favoriteTracks" && (
+					<div className="view-heading">
+						{backTo && (
+							<button type="button" className="playlist-back" title={t("common.back")} onClick={goBack}>
+								<ArrowLeft size={18} />
+							</button>
+						)}
+						<h1 className="view-heading-title">{t("favorites.tracks")}</h1>
 						<span className="view-heading-summary">{props.viewSummary}</span>
 					</div>
 				)}

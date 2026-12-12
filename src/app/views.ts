@@ -7,13 +7,17 @@ import { formatDuration } from "../utils/format";
 import type { TrackGroup } from "../utils/groups";
 import { isDecadeKey } from "../utils/browseGroups";
 
-export const EMPTY_TEXT: Record<SystemView, MessageKey> = {
+export const EMPTY_TEXT: Record<SystemView | "favoriteTracks", MessageKey> = {
 	library: "empty.library",
 	favorites: "empty.favorites",
+	favoriteTracks: "empty.favorites",
 	recentlyPlayed: "empty.history",
 	mostPlayed: "empty.history",
 	hidden: "empty.hidden",
 };
+
+export const FAVORITES_HUB: View = { kind: "system", id: "favorites" };
+export const FAVORITE_TRACKS_VIEW: View = { kind: "favoriteTracks" };
 
 export const LIBRARY_VIEW: View = { kind: "system", id: "library" };
 
@@ -45,6 +49,8 @@ export const SECTION_TITLES: Record<SystemView | Exclude<View["kind"], "system">
 	albumArtist: "nav.albumArtists",
 	formats: "nav.formats",
 	format: "nav.formats",
+	favorites: "nav.favorites",
+	favoriteTracks: "nav.favorites",
 	stats: "nav.stats",
 	incomplete: "nav.incomplete",
 	gap: "nav.incomplete",
@@ -71,11 +77,12 @@ export const lastSegment = (path: string): string => {
 export const defaultSortLabel = (view: View, playlist: Playlist | null): string | null => {
 	switch (view.kind) {
 		case "system":
-			return view.id === "favorites" ? t("sort.recentlyFavorited")
-				: view.id === "hidden" ? t("sort.recentlyHidden")
-					: view.id === "recentlyPlayed" ? t("sort.recentlyPlayed")
-						: view.id === "mostPlayed" ? t("sort.mostPlayed")
-							: null;
+			return view.id === "hidden" ? t("sort.recentlyHidden")
+				: view.id === "recentlyPlayed" ? t("sort.recentlyPlayed")
+					: view.id === "mostPlayed" ? t("sort.mostPlayed")
+						: null;
+		case "favoriteTracks":
+			return t("sort.recentlyFavorited");
 		case "artist":
 		case "genre":
 		case "year":
@@ -133,6 +140,18 @@ export const yearBrowseSections = (): CollectionSection[] => [
 
 /** Name / track-count sorts shared by genre, year, album-artist and format grids. */
 export const browseFacetSorts = (): CollectionSort[] => artistSorts();
+
+/** Favorited-at first, then the usual name / track-count sorts. */
+export const favoriteEntitySorts = (
+	favoritedAt: (key: string) => number,
+): CollectionSort[] => [
+	{
+		id: "favorited",
+		label: t("sort.recentlyFavorited"),
+		compare: (a, b) => favoritedAt(b.key) - favoritedAt(a.key) || byGroupName(a, b),
+	},
+	...browseFacetSorts(),
+];
 
 /** A view as a short key, e.g. "album:<key>" or "playlists". */
 export const viewKeyOf = (view: View): string => ("id" in view ? `${view.kind}:${view.id}` : view.kind);

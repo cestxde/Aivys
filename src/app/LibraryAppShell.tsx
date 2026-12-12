@@ -17,7 +17,10 @@ export function LibraryAppShell(props: LibraryAppShellProps) {
 		drawerOpen, t,
 	} = props;
 
-	const cardView = CARD_VIEW_KINDS.has(listView.kind) ? <LibraryCardViews {...props} /> : null;
+	const favoritesHub = listView.kind === "system" && listView.id === "favorites";
+	const cardView = CARD_VIEW_KINDS.has(listView.kind) || favoritesHub
+		? <LibraryCardViews {...props} />
+		: null;
 
 	return (
 		<>

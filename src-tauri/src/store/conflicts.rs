@@ -1,5 +1,5 @@
 use super::fsio::{now_unix, read_json, write_json};
-use super::{covers, device, events, index, pins, playlists, settings, tags, Store, StoreError};
+use super::{covers, device, events, favorites, index, pins, playlists, settings, tags, Store, StoreError};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -133,6 +133,7 @@ fn resolve_one(store: &Store, conflict: &Path, canonical: &Path, canonical_rel: 
         "library.json" => merge_docs(canonical, conflict, settings::merge),
         "tags.json" => merge_docs(canonical, conflict, tags::merge),
         "pins.json" => merge_docs(canonical, conflict, pins::merge),
+        "favorites.json" => merge_docs(canonical, conflict, favorites::merge),
         "covers.json" => merge_docs(canonical, conflict, covers::merge),
         "index/added-at.json" => {
             let mut map = index::load_added_at(canonical);

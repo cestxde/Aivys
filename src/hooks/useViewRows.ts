@@ -65,6 +65,9 @@ export const useViewRows = (
         if (view.kind === 'system') {
             return { rows: rowsOf(systemViewTracks(files, view.id, stats)), missingCount: 0 };
         }
+        if (view.kind === 'favoriteTracks') {
+            return { rows: rowsOf(systemViewTracks(files, 'favorites', stats)), missingCount: 0 };
+        }
         if (
             view.kind === 'artist' || view.kind === 'album' || view.kind === 'folder'
             || view.kind === 'genre' || view.kind === 'year' || view.kind === 'albumArtist' || view.kind === 'format'

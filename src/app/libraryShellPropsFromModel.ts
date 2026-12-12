@@ -57,6 +57,7 @@ export type LibraryShellPropsFromModelArgs = {
 	playlistMenu: (target: import("../types").Playlist) => MenuEntry[];
 	setMenu: React.Dispatch<React.SetStateAction<{ x: number; y: number; entries: MenuEntry[] } | null>>;
 	pins: ReturnType<typeof usePins>;
+	favorites: ReturnType<typeof import("../hooks/useFavorites").useFavorites>;
 	createPlaylist: () => void | Promise<unknown>;
 	openEditor: (playlist: import("../types").Playlist | null) => void;
 	m3uDesktop: boolean;
@@ -81,6 +82,8 @@ export type LibraryShellPropsFromModelArgs = {
 	setAlbumArtistsFilter: (filter: string) => void;
 	formatsFilter: string;
 	setFormatsFilter: (filter: string) => void;
+	favoritesFilter: string;
+	setFavoritesFilter: (filter: string) => void;
 	currentTag: UserTag | null;
 	deleteTag: (target: UserTag) => Promise<void>;
 	goBack: () => void;
@@ -213,7 +216,7 @@ export function libraryShellPropsFromModel(a: LibraryShellPropsFromModelArgs): L
 			const gaps = incompleteCounts(a.files, a.trackStats.stats);
 			const content: Partial<Record<SidebarItemId, boolean>> = {
 				folders: a.catalog.showFolders,
-				favorites: pinnedCount("favorites") > 0,
+				favorites: pinnedCount("favorites") > 0 || a.favorites.count > 0,
 				mostPlayed: pinnedCount("mostPlayed") > 0,
 				recentlyPlayed: pinnedCount("recentlyPlayed") > 0,
 				hidden: pinnedCount("hidden") > 0,
@@ -248,6 +251,7 @@ export function libraryShellPropsFromModel(a: LibraryShellPropsFromModelArgs): L
 		playlistMenu: a.playlistMenu,
 		setMenu: a.setMenu,
 		pins: a.pins,
+		favorites: a.favorites,
 		createPlaylist: a.createPlaylist,
 		openEditor: a.openEditor,
 		m3uDesktop: a.m3uDesktop,
@@ -285,6 +289,8 @@ export function libraryShellPropsFromModel(a: LibraryShellPropsFromModelArgs): L
 		formats: a.catalog.formats,
 		formatsFilter: a.formatsFilter,
 		setFormatsFilter: a.setFormatsFilter,
+		favoritesFilter: a.favoritesFilter,
+		setFavoritesFilter: a.setFavoritesFilter,
 		currentTag: a.currentTag,
 		deleteTag: a.deleteTag,
 		goBack: a.goBack,

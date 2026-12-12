@@ -1,5 +1,6 @@
 use super::{with_store, StoreState};
 use crate::store::covers::{self, GroupCover};
+use crate::store::favorites::{self, FavoriteDef};
 use crate::store::pins::{self, PinDef};
 use crate::store::StoreError;
 use tauri::State;
@@ -14,6 +15,23 @@ pub(crate) async fn list_pins(state: State<'_, StoreState>) -> Result<Vec<PinDef
 #[tauri::command]
 pub(crate) async fn set_pinned(state: State<'_, StoreState>, kind: String, key: String, pinned: bool) -> Result<Vec<PinDef>, StoreError> {
     with_store(&state, |store| pins::set(store, &kind, &key, pinned))
+}
+
+/// Favorited entities (artists, albums, … — not tracks).
+#[tauri::command]
+pub(crate) async fn list_favorites(state: State<'_, StoreState>) -> Result<Vec<FavoriteDef>, StoreError> {
+    with_store(&state, |store| favorites::list(store))
+}
+
+/// Favorite or unfavorite an entity (`kind` by its key); returns the active list.
+#[tauri::command]
+pub(crate) async fn set_favorite_item(
+    state: State<'_, StoreState>,
+    kind: String,
+    key: String,
+    favorite: bool,
+) -> Result<Vec<FavoriteDef>, StoreError> {
+    with_store(&state, |store| favorites::set(store, &kind, &key, favorite))
 }
 
 /// The covers chosen for albums and artists.

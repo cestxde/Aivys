@@ -19,6 +19,7 @@ import { usePlaylistActions } from "./usePlaylistActions";
 import { useTagActions } from "./useTagActions";
 import { useMetadataActions } from "./useMetadataActions";
 import { usePins } from "./usePins";
+import { useFavorites } from "./useFavorites";
 import { type CoverKind } from "./useGroupCovers";
 import { useSleepTimer } from "./useSleepTimer";
 import { useEqualizer } from "./useEqualizer";
@@ -146,6 +147,7 @@ export function useLibraryAppModel({
 
 	const playlists = usePlaylists(files);
 	const pins = usePins(files);
+	const favorites = useFavorites(files);
 
 	const clearSearchRef = useRef(() => {});
 	const selectedRowsLengthRef = useRef(0);
@@ -360,6 +362,7 @@ export function useLibraryAppModel({
 		tags,
 		currentTag,
 		pins,
+		favorites,
 		playlists,
 		m3uDesktop,
 		showView,
@@ -413,13 +416,16 @@ export function useLibraryAppModel({
 	const [yearsFilter, setYearsFilter] = useRememberedState("years.filter", "");
 	const [albumArtistsFilter, setAlbumArtistsFilter] = useRememberedState("albumArtists.filter", "");
 	const [formatsFilter, setFormatsFilter] = useRememberedState("formats.filter", "");
+	const [favoritesFilter, setFavoritesFilter] = useRememberedState("favorites.filter", "");
 
 	const cardPage = listView.kind === "playlists" || listView.kind === "tags"
 		|| listView.kind === "artists" || listView.kind === "albums"
 		|| listView.kind === "genres" || listView.kind === "years"
 		|| listView.kind === "albumArtists" || listView.kind === "formats"
+		|| listView.kind === "favorites"
 		? listView.kind : null;
-	const hasTrackList = !CARD_PAGES.includes(listView.kind);
+	const favoritesHub = listView.kind === "system" && listView.id === "favorites";
+	const hasTrackList = !CARD_PAGES.includes(listView.kind) && !favoritesHub;
 	const cardLayout = cardPage
 		? {
 			value: layouts[cardPage],
@@ -436,7 +442,8 @@ export function useLibraryAppModel({
 						: cardPage === "years" ? { query: yearsFilter, placeholder: t("collection.filterYears"), onChange: setYearsFilter }
 							: cardPage === "albumArtists" ? { query: albumArtistsFilter, placeholder: t("collection.filterAlbumArtists"), onChange: setAlbumArtistsFilter }
 								: cardPage === "formats" ? { query: formatsFilter, placeholder: t("collection.filterFormats"), onChange: setFormatsFilter }
-									: null;
+									: cardPage === "favorites" ? { query: favoritesFilter, placeholder: t("toolbar.search"), onChange: setFavoritesFilter }
+										: null;
 
 	const { queuePanel, detailPanel } = useLibraryShellPanels({
 		queue,
@@ -483,10 +490,11 @@ export function useLibraryAppModel({
 			artistsFilter, setArtistsFilter, albumsFilter, setAlbumsFilter,
 			genresFilter, setGenresFilter, yearsFilter, setYearsFilter,
 			albumArtistsFilter, setAlbumArtistsFilter, formatsFilter, setFormatsFilter,
+			favoritesFilter, setFavoritesFilter,
 			currentTag, renamingId, setRenamingId, settingCover, isPhone, activePath,
 		},
 		playlists: {
-			playTracks, playPlaylist, playingIn, playlistMenu, pins, createPlaylist, openEditor,
+			playTracks, playPlaylist, playingIn, playlistMenu, pins, favorites, createPlaylist, openEditor,
 			m3uDesktop, importM3uPlaylist, tags, tracksOfTag, moveTag, categoryMenu,
 			setTagDialog, setCategoryDialog, deleteTag, goBack, backTo,
 			exportMenuEntries, coverEntries, pasteCover, applyCoverToTracks, deletePlaylist,

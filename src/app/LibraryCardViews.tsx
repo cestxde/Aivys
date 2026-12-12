@@ -1,19 +1,44 @@
-import { MicVocal, Disc3, Music2, Calendar, AudioLines } from "lucide-react";
+import { useMemo, type ComponentType } from "react";
+import { MicVocal, Disc3, Music2, Calendar, AudioLines, Folder, ListMusic, Tag } from "lucide-react";
 import { PlaylistsPage } from "../components/PlaylistsPage/PlaylistsPage";
 import { TagsPage } from "../components/TagsPage/TagsPage";
 import { SettingsPage } from "../components/SettingsPage/SettingsPage";
 import { StatsPage } from "../components/StatsPage/StatsPage";
 import { IncompletePage } from "../components/IncompletePage/IncompletePage";
 import { MorePage } from "../components/MorePage/MorePage";
+import { FavoritesPage } from "../components/FavoritesPage/FavoritesPage";
 import { CollectionPage } from "../components/CollectionPage/CollectionPage";
-import { systemViewTracks, untaggedTracks, UNTAGGED_KEY } from "../utils/views";
-import { groupCovers } from "../utils/groups";
-import { t } from "../i18n";
+import { systemViewTracks, untaggedTracks, UNTAGGED_KEY, tagTracks } from "../utils/views";
+import { folderTracks, groupCovers, type TrackGroup } from "../utils/groups";
+import { t, type MessageKey } from "../i18n";
 import {
-	PLAYLISTS_VIEW, MORE_VIEW, countTracks, artistSorts, albumSorts, browseFacetSorts,
-	trackCountSections, yearBrowseSections, albumDetail,
+	PLAYLISTS_VIEW, MORE_VIEW, FAVORITES_HUB, lastSegment, countTracks, artistSorts, albumSorts, browseFacetSorts,
+	favoriteEntitySorts, trackCountSections, yearBrowseSections, albumDetail,
 } from "./views";
+import type { FavoriteKind, Playlist, View } from "../types";
 import type { LibraryAppShellProps } from "./libraryShellProps";
+
+const FAVORITE_TITLE: Record<FavoriteKind, MessageKey> = {
+	artist: "nav.artists",
+	album: "nav.albums",
+	genre: "nav.genres",
+	year: "nav.years",
+	albumArtist: "nav.albumArtists",
+	playlist: "nav.playlists",
+	tag: "nav.tags",
+	folder: "nav.folders",
+};
+
+const FAVORITE_ICON: Record<FavoriteKind, ComponentType<{ size?: number }>> = {
+	artist: MicVocal,
+	album: Disc3,
+	genre: Music2,
+	year: Calendar,
+	albumArtist: MicVocal,
+	playlist: ListMusic,
+	tag: Tag,
+	folder: Folder,
+};
 
 export function LibraryCardViews(props: LibraryAppShellProps) {
 	const {
@@ -25,17 +50,118 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 		setArtistsFilter, albums, albumsFilter, setAlbumsFilter, tagMenu,
 		genres, genresFilter, setGenresFilter, years, decades, yearsFilter, setYearsFilter,
 		albumArtists, albumArtistsFilter, setAlbumArtistsFilter, formats, formatsFilter, setFormatsFilter,
-		goBack,
+		goBack, favorites, favoritesFilter, setFavoritesFilter,
 	} = props;
+
+	const favoriteCounts = useMemo(() => {
+		const counts: Partial<Record<FavoriteKind, number>> = {};
+		for (const item of favorites.items) {
+			counts[item.kind] = (counts[item.kind] ?? 0) + 1;
+		}
+		return counts;
+	}, [favorites.items]);
+
+	const favoriteTrackCount = systemViewTracks(files, "favorites", trackStats.stats).length;
+
+	const playlistTracks = (playlist: Playlist): TrackGroup["tracks"] => {
+		if (playlist.type === "manual") {
+			return (playlist.items ?? []).flatMap(item => tracksByPath.get(item.path) ?? []);
+		}
+		return (smartPaths.get(playlist.id) ?? []).flatMap(path => tracksByPath.get(path) ?? []);
+	};
+
+	const favoriteGroups = (kind: FavoriteKind): TrackGroup[] => {
+		const items = favorites.ofKind(kind);
+		const byKey = (groups: TrackGroup[]) => {
+			const map = new Map(groups.map(group => [group.key, group]));
+			return items.flatMap(item => {
+				const group = map.get(item.key);
+				return group ? [group] : [];
+			});
+		};
+		switch (kind) {
+			case "artist":
+				return items.flatMap(item => {
+					const group = artistsByKey.get(item.key);
+					return group ? [group] : [];
+				});
+			case "album":
+				return byKey(albums);
+			case "genre":
+				return byKey(genres);
+			case "year":
+				return byKey([...decades, ...years]);
+			case "albumArtist":
+				return byKey(albumArtists);
+			case "folder":
+				return items.map(item => {
+					const tracks = folderTracks(files, item.key);
+					const name = item.key ? lastSegment(item.key) : lastSegment(settings.lastPath);
+					return {
+						key: item.key,
+						name,
+						subtitle: null,
+						year: null,
+						tracks,
+						listed: true,
+					} satisfies TrackGroup;
+				});
+			case "playlist":
+				return items.flatMap(item => {
+					const playlist = playlists.playlists.find(entry => entry.id === item.key);
+					if (!playlist) return [];
+					return [{
+						key: playlist.id,
+						name: playlist.name,
+						subtitle: null,
+						year: null,
+						tracks: playlistTracks(playlist),
+						listed: true,
+						cover: playlist.coverPath ?? undefined,
+					} satisfies TrackGroup];
+				});
+			case "tag":
+				return items.flatMap(item => {
+					const tag = tags.tags.find(entry => entry.id === item.key);
+					if (!tag) return [];
+					return [{
+						key: tag.id,
+						name: tag.name,
+						subtitle: null,
+						year: null,
+						tracks: tagTracks(files, tag.id, trackStats.stats),
+						listed: true,
+					} satisfies TrackGroup];
+				});
+		}
+	};
+
+	if (listView.kind === "system" && listView.id === "favorites") {
+		return (
+			<FavoritesPage
+				trackCount={favoriteTrackCount}
+				counts={favoriteCounts}
+				onOpen={(view) => showView(view, FAVORITES_HUB)}
+			/>
+		);
+	}
 
 	switch (listView.kind) {
 		case "playlists":
 			return (
 				<PlaylistsPage
 					pinned={pinned}
-					onOpenPinned={(id) => showView({ kind: "system", id }, PLAYLISTS_VIEW)}
-					onPlayPinned={(id) => playTracks(systemViewTracks(files, id, trackStats.stats), { kind: "system", id })}
-					playingPinnedId={playingIn("system")}
+					onOpenPinned={(id) => showView(
+						id === "favorites" ? { kind: "favoriteTracks" } : { kind: "system", id },
+						PLAYLISTS_VIEW,
+					)}
+					onPlayPinned={(id) => playTracks(
+						systemViewTracks(files, id, trackStats.stats),
+						id === "favorites" ? { kind: "favoriteTracks" } : { kind: "system", id },
+					)}
+					playingPinnedId={
+						props.playingKey === "favoriteTracks" ? "favorites" : playingIn("system")
+					}
 					playingPlaylistId={playingIn("playlist")}
 					playlists={playlists.playlists}
 					tracksByPath={tracksByPath}
@@ -303,6 +429,78 @@ export function LibraryCardViews(props: LibraryAppShellProps) {
 					backTitle={t("nav.more")}
 				/>
 			);
+		case "favorites": {
+			const kind = listView.id;
+			const category: View = { kind: "favorites", id: kind };
+			const openView = (group: TrackGroup): View => {
+				switch (kind) {
+					case "artist": return { kind: "artist", id: group.key };
+					case "album": return { kind: "album", id: group.key };
+					case "genre": return { kind: "genre", id: group.key };
+					case "year": return { kind: "year", id: group.key };
+					case "albumArtist": return { kind: "albumArtist", id: group.key };
+					case "folder": return { kind: "folder", id: group.key };
+					case "playlist": return { kind: "playlist", id: group.key };
+					case "tag": return { kind: "tag", id: group.key };
+				}
+			};
+			return (
+				<CollectionPage
+					memoryKey={`favorites-${kind}`}
+					sorts={favoriteEntitySorts(key => favorites.favoritedAt(kind, key))}
+					title={t(FAVORITE_TITLE[kind])}
+					groups={favoriteGroups(kind)}
+					icon={FAVORITE_ICON[kind]}
+					round={kind === "artist" || kind === "albumArtist"}
+					describe={(group) => {
+						if (kind === "album") {
+							return [group.subtitle ?? t("common.unknownArtist"), group.year].filter(Boolean).join(" · ");
+						}
+						return countTracks(group.tracks.length);
+					}}
+					detail={kind === "album" ? albumDetail : undefined}
+					emptyText={t("favorites.noItems")}
+					filterPlaceholder={t("toolbar.search")}
+					noMatchText={t("favorites.noItems")}
+					layout={layouts.favorites}
+					onLayoutChange={(layout) => setLayout("favorites", layout)}
+					density={densities.favorites}
+					onDensityChange={(density) => setGridDensity("favorites", density)}
+					filter={favoritesFilter}
+					onFilterChange={setFavoritesFilter}
+					onOpen={(group) => showView(openView(group), category)}
+					onPlay={(group) => {
+						if (kind === "playlist") {
+							const playlist = playlists.playlists.find(entry => entry.id === group.key);
+							if (playlist) void props.playPlaylist(playlist);
+							return;
+						}
+						playTracks(group.tracks, openView(group));
+					}}
+					playingKey={
+						kind === "playlist" ? playingIn("playlist")
+							: kind === "tag" ? playingIn("tag")
+								: playingIn(kind)
+					}
+					onOpenMenu={(group, x, y) => {
+						if (kind === "playlist") {
+							const playlist = playlists.playlists.find(entry => entry.id === group.key);
+							if (playlist) setMenu({ x, y, entries: playlistMenu(playlist) });
+							return;
+						}
+						if (kind === "tag") {
+							const tag = tags.tags.find(entry => entry.id === group.key);
+							if (tag) setMenu({ x, y, entries: tagMenu(tag) });
+							return;
+						}
+						setMenu({ x, y, entries: props.groupMenu(group, openView(group)) });
+					}}
+					isPinned={() => false}
+					onBack={goBack}
+					backTitle={t("nav.favorites")}
+				/>
+			);
+		}
 		default:
 			return null;
 	}
