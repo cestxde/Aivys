@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { CoverArt } from "../CoverArt";
 import { useBackLayer } from "../../hooks/useBackLayer";
 import { t } from "../../i18n";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import "./ArtistPickDialog.css";
 
 export type ArtistPickOption = {
@@ -24,7 +25,7 @@ export const ArtistPickDialog = ({ options, onPick, onClose }: ArtistPickDialogP
 	return (
 		<div
 			className="dialog-backdrop"
-			onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+			onClick={onBackdropClick(onClose)}
 		>
 			<div
 				className="artist-pick-dialog"

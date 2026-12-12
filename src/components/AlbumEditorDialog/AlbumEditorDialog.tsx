@@ -34,6 +34,7 @@ import { displayArtists, displayTitle } from "../../utils/track";
 import { CoverArt } from "../CoverArt";
 import { SearchInput } from "../SearchInput/SearchInput";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { useStoredState } from "../../hooks/useRemembered";
 import { notifyError, notifyInfo } from "../../utils/notify";
 import { t } from "../../i18n";
@@ -424,7 +425,7 @@ export const AlbumEditorDialog = ({
 	};
 
 	return (
-		<div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !saving && onClose()}>
+		<div className="dialog-backdrop" onClick={onBackdropClick(onClose, !saving)}>
 			<div
 				className="album-editor-dialog"
 				role="dialog"

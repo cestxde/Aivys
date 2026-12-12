@@ -6,6 +6,7 @@ import {
 import { formatFileSize } from "../../utils/format";
 import { t } from "../../i18n";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { ReleaseNotes } from "./ReleaseNotes";
 import "./UpdateDialog.css";
 
@@ -34,7 +35,7 @@ export const UpdateDialog = ({ onBeforeInstall }: UpdateDialogProps) => {
     if (!update) return null;
 
     return (
-        <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !busy && closeUpdateDialog()}>
+        <div className="dialog-backdrop" onClick={onBackdropClick(closeUpdateDialog, !busy)}>
             <div className="update-dialog" role="dialog" aria-label={t("updates.available", { version: update.version })}>
                 <div className="tag-dialog-header">
                     <h2>{t("updates.available", { version: update.version })}</h2>

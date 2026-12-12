@@ -8,6 +8,7 @@ import { CoverMosaic, PlaylistCover } from "../PlaylistCover/PlaylistCover";
 import { t } from "../../i18n";
 import "./AddToDialog.css";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { useStoredState } from "../../hooks/useRemembered";
 import { SearchInput } from "../SearchInput/SearchInput";
 
@@ -160,7 +161,7 @@ export const AddToDialog = ({
             : t("addTo.findAlbum");
 
     return (
-        <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
             <div className="add-to-dialog" role="dialog" aria-label={t("common.addTo")}>
                 <div className="add-to-header">
                     <div className="add-to-heading">

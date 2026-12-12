@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { t } from "../../i18n";
 import "./SleepTimerButton.css";
 
@@ -81,7 +82,7 @@ export const CustomSleepDialog = ({ initialMinutes, onSave, onClose }: CustomSle
 	};
 
 	return (
-		<div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+		<div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
 			<div className="sleep-custom-dialog" role="dialog" aria-label={t("sleep.customTitle")}>
 				<div className="sleep-custom-header">
 					<h2>{t("sleep.customTitle")}</h2>

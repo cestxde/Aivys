@@ -7,6 +7,7 @@ import { SearchInput } from "../SearchInput/SearchInput";
 import { t } from "../../i18n";
 import "./TagDialog.css";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 
 interface TagDialogProps {
     /** The tag being edited, or null to create one. */
@@ -97,7 +98,7 @@ export const TagDialog = ({ tag, initialColor, initialCategoryIds = [], initialN
     };
 
     return (
-        <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
             <div className="tag-dialog" role="dialog" aria-label={tag ? t("tagDialog.edit") : t("tagDialog.new")}>
                 <div className="tag-dialog-header">
                     <h2>{tag ? t("tagDialog.edit") : t("tagDialog.new")}</h2>

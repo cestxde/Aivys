@@ -5,6 +5,7 @@ import { CoverArt } from "../CoverArt";
 import { t } from "../../i18n";
 import "./MetadataEditor.css";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { clipboardImage, cropImage, pastedImage } from "../../utils/image";
 import { cropToSquare } from "../../utils/coverCrop";
 import {
@@ -296,7 +297,7 @@ export const MetadataEditor = ({
 	);
 
 	return (
-		<div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !saving && onClose()}>
+		<div className="dialog-backdrop" onClick={onBackdropClick(onClose, !saving)}>
 			<div className="metadata-editor" role="dialog" aria-label={t("edit.heading")}>
 				<div className="tag-dialog-header">
 					<h2>

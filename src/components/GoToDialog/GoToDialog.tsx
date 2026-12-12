@@ -3,6 +3,7 @@ import { CoverArt } from "../CoverArt";
 import { useBackLayer } from "../../hooks/useBackLayer";
 import { t } from "../../i18n";
 import type { GoToOption, GoToSection } from "../../hooks/menus/goToEntries";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import "./GoToDialog.css";
 
 interface GoToDialogProps {
@@ -18,7 +19,7 @@ export const GoToDialog = ({ sections, onPick, onClose }: GoToDialogProps) => {
 	return (
 		<div
 			className="dialog-backdrop"
-			onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+			onClick={onBackdropClick(onClose)}
 		>
 			<div
 				className="goto-dialog"

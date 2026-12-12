@@ -12,6 +12,7 @@ import { ContextMenu, type MenuEntry } from "../ContextMenu/ContextMenu";
 import { t } from "../../i18n";
 import "./TagPicker.css";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { SearchInput } from "../SearchInput/SearchInput";
 
 interface TagPickerProps {
@@ -171,7 +172,7 @@ export const TagPicker = ({
     });
 
     return (
-        <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
             <div
                 className="add-to-dialog tag-picker"
                 role="dialog"

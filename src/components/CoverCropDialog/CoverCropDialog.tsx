@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { finishCrop, useCropRequest } from "../../utils/coverCrop";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { t } from "../../i18n";
 import { notifyError } from "../../utils/notify";
 import "./CoverCropDialog.css";
@@ -163,7 +164,7 @@ const CropStage = ({ url }: { url: string }) => {
     const endDrag = () => { drag.current = null; };
 
     return (
-        <div className="crop-backdrop" onPointerDown={(e) => e.target === e.currentTarget && finishCrop(null)}>
+        <div className="crop-backdrop" onClick={onBackdropClick(() => finishCrop(null))}>
             <div className="crop-dialog" role="dialog" aria-label={t("cover.cropTitle")}>
                 <h2>{t("cover.cropTitle")}</h2>
                 <p className="crop-hint">{t("cover.cropHint")}</p>

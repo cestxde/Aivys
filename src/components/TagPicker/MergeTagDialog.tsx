@@ -6,6 +6,7 @@ import { TagDot } from "../TagChip/TagChip";
 import { t } from "../../i18n";
 import "./TagPicker.css";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { SearchInput } from "../SearchInput/SearchInput";
 
 interface MergeTagDialogProps {
@@ -40,7 +41,7 @@ export const MergeTagDialog = ({ tag, tags, counts, onPick, onClose }: MergeTagD
     );
 
     return (
-        <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
             <div className="add-to-dialog" role="dialog" aria-label={t("mergeTag.title")}>
                 <div className="add-to-header">
                     <div className="add-to-heading">

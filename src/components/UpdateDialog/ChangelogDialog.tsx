@@ -6,6 +6,7 @@ import {
 } from "../../utils/updates";
 import { t } from "../../i18n";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { ReleaseNotes } from "./ReleaseNotes";
 import "./UpdateDialog.css";
 
@@ -47,7 +48,7 @@ export const ChangelogDialog = () => {
     const currentListed = current !== null && releases?.some(release => sameVersion(release.version, current));
 
     return (
-        <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && closeChangelog()}>
+        <div className="dialog-backdrop" onClick={onBackdropClick(closeChangelog)}>
             <div className="update-dialog changelog-dialog" role="dialog" aria-label={t("updates.changelog")}>
                 <div className="tag-dialog-header">
                     <h2>{t("updates.changelog")}</h2>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { useStoredState } from "../../hooks/useRemembered";
 import type { EqualizerApi } from "../../hooks/useEqualizer";
 import type { SleepTimer } from "../../hooks/useSleepTimer";
@@ -54,7 +55,7 @@ export const PlaybackOptionsDialog = ({
 
 	return (
 		<>
-			<div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+			<div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
 				<div
 					className="playback-options-dialog"
 					role="dialog"

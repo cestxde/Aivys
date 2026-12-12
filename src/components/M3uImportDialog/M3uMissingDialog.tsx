@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, ClipboardCopy, X } from "lucide-react";
 import { t } from "../../i18n";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import { notifyError } from "../../utils/notify";
 import "./M3uMissingDialog.css";
 
@@ -46,7 +47,7 @@ export const M3uMissingDialog = ({ groups, onClose }: M3uMissingDialogProps) => 
     };
 
     return (
-        <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
             <div className="m3u-missing-dialog" role="dialog" aria-label={t("import.m3uMissingTitle")}>
                 <div className="m3u-missing-header">
                     <div className="m3u-missing-heading">

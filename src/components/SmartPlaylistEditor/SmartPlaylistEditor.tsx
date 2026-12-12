@@ -5,6 +5,7 @@ import type { Condition, SmartRules, SortSpec } from "../../types";
 import { t, type MessageKey } from "../../i18n";
 import "./SmartPlaylistEditor.css";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import {
 	readDraft,
 	smartDraftId,
@@ -312,7 +313,7 @@ export const SmartPlaylistEditor = ({
     const count = preview && preview.key === rulesKey ? preview.count : null;
 
     return (
-        <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
             <div className="editor" role="dialog" aria-label={title}>
                 <h2 className="editor-title">{title}</h2>
 

@@ -8,6 +8,7 @@ import {
 import { Eye, EyeOff, GripVertical, Minus, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { t } from "../../i18n";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 import type {
 	SidebarItemId,
 	SidebarNavEntry,
@@ -135,7 +136,7 @@ export const SidebarMenuDialog = ({ nav, icons, onChange, onClose }: SidebarMenu
 	const reset = () => onChange(cloneSidebarNav(DEFAULT_SIDEBAR_NAV));
 
 	return (
-		<div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+		<div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
 			<div className="sidebar-menu-dialog" role="dialog" aria-label={t("sidebar.customizeTitle")}>
 				<div className="sidebar-menu-dialog-header">
 					<h2>{t("sidebar.customizeTitle")}</h2>

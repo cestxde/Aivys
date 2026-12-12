@@ -4,6 +4,7 @@ import type { TagCategory } from "../../types";
 import { t } from "../../i18n";
 import "./TagDialog.css";
 import { useBackLayer } from "../../hooks/useBackLayer";
+import { onBackdropClick } from "../../utils/dialogBackdrop";
 
 interface CategoryDialogProps {
     /** The category being renamed, or null to create one. */
@@ -37,7 +38,7 @@ export const CategoryDialog = ({ category, categories, onSave, onClose }: Catego
     };
 
     return (
-        <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="dialog-backdrop" onClick={onBackdropClick(onClose)}>
             <div className="tag-dialog" role="dialog" aria-label={heading}>
                 <div className="tag-dialog-header">
                     <h2>{heading}</h2>
