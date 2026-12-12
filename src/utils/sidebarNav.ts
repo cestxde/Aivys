@@ -283,17 +283,104 @@ export const reorderSidebarNav = (
 };
 
 const STORAGE_KEY = "aivys.sidebar.nav";
+/** Set on the first edit in the customize dialog (including Reset). */
+const CUSTOMIZED_KEY = "aivys.sidebar.customized";
 
+/** Tabs only, in order, from a stored payload (no default separators / missing tabs). */
+const extractStoredTabs = (raw: unknown): SidebarTabEntry[] => {
+	if (!Array.isArray(raw)) return [];
+	const seen = new Set<SidebarItemId>();
+	const tabs: SidebarTabEntry[] = [];
+	for (const entry of raw) {
+		if (!entry || typeof entry !== "object") continue;
+		const kind = (entry as { kind?: unknown }).kind;
+		const id = (entry as { id?: unknown }).id;
+		if (!isSidebarItemId(id) || seen.has(id)) continue;
+		if (kind === "separator") continue;
+		if (kind === "tab" || kind == null) {
+			seen.add(id);
+			if (kind === "tab") {
+				const visibilityRaw = (entry as { visibility?: unknown }).visibility;
+				tabs.push({
+					kind: "tab",
+					id,
+					visibility: clampVisibility(id, isVisibility(visibilityRaw) ? visibilityRaw : "always"),
+				});
+			} else {
+				const enabled = (entry as { enabled?: unknown }).enabled !== false;
+				tabs.push({
+					kind: "tab",
+					id,
+					visibility: !enabled ? "hidden" : id === "folders" ? "auto" : "always",
+				});
+			}
+		}
+	}
+	return tabs;
+};
+
+/**
+ * True when the saved layout differs from the app default in tab order or
+ * visibility (separators alone do not count — a broken default without them
+ * should still pick up the current DEFAULT_SIDEBAR_NAV).
+ */
+export const sidebarNavLooksCustomized = (raw: unknown): boolean => {
+	const tabs = extractStoredTabs(raw);
+	if (tabs.length === 0) return false;
+	const defaults = DEFAULT_SIDEBAR_NAV.filter((e): e is SidebarTabEntry => e.kind === "tab");
+	const known = tabs.filter(tab => defaults.some(d => d.id === tab.id));
+	const defaultKnown = defaults.filter(d => tabs.some(tab => tab.id === d.id));
+	if (known.map(tab => tab.id).join("\0") !== defaultKnown.map(tab => tab.id).join("\0")) {
+		return true;
+	}
+	for (const tab of known) {
+		const fallback = defaults.find(d => d.id === tab.id);
+		if (fallback && tab.visibility !== fallback.visibility) return true;
+	}
+	return false;
+};
+
+const readCustomizedFlag = (): boolean => {
+	try {
+		return localStorage.getItem(CUSTOMIZED_KEY) === "1";
+	} catch {
+		return false;
+	}
+};
+
+const writeCustomizedFlag = (on: boolean) => {
+	try {
+		if (on) localStorage.setItem(CUSTOMIZED_KEY, "1");
+		else localStorage.removeItem(CUSTOMIZED_KEY);
+	} catch {
+		// Not remembered; fine.
+	}
+};
+
+/**
+ * Load the rail layout. Until the user edits the customize dialog, always use
+ * the current default (so new separators / tabs land for everyone who never
+ * customized). Legacy “tabs only, no separators” saves are treated as untouched.
+ */
 export const loadSidebarNav = (): SidebarNavEntry[] => {
 	try {
-		return normalizeSidebarNav(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null"));
+		const raw: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+		let customized = readCustomizedFlag();
+		if (!customized && sidebarNavLooksCustomized(raw)) {
+			writeCustomizedFlag(true);
+			customized = true;
+		}
+		if (!customized) return cloneSidebarNav(DEFAULT_SIDEBAR_NAV);
+		return normalizeSidebarNav(raw);
 	} catch {
 		return cloneSidebarNav(DEFAULT_SIDEBAR_NAV);
 	}
 };
 
+/** Persist a layout and mark the sidebar as user-customized. */
 export const saveSidebarNav = (nav: SidebarNavEntry[]): void => {
 	try {
+		writeCustomizedFlag(true);
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeSidebarNav(nav)));
 	} catch {
 		// Not remembered; fine.
