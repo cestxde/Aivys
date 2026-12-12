@@ -2,19 +2,23 @@ import { useState, useEffect, useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { ListRow, Playlist, Track, TrackStats, View } from "../types";
 import { gapTracks } from "../utils/incomplete";
-import { filterSmartPaths } from "../utils/hidden";
 import { systemViewTracks, tagTracks, untaggedTracks, UNTAGGED_KEY } from "../utils/views";
 import { notifyError } from "../utils/notify";
 import { t } from "../i18n";
+import { useHiddenEverywherePaths, useSmartStatsEpoch } from "../utils/statsKeys";
+
+const NO_SMART_PATHS: string[] = [];
 
 /**
  * Current track paths of a smart playlist, re-evaluated when its rules change
- * or when stats change (rules can depend on ratings, plays, favorites).
+ * or when smart-relevant stats change (ratings, plays, favorites, tags, hidden).
  */
 const useSmartPaths = (playlist: Playlist | null, stats: Record<string, TrackStats>) => {
     const [result, setResult] = useState<{ id: string; paths: string[] } | null>(null);
     const id = playlist?.type === 'smart' ? playlist.id : null;
     const updatedAt = playlist?.updatedAt;
+    const smartEpoch = useSmartStatsEpoch(stats);
+    const hiddenEverywhere = useHiddenEverywherePaths(stats);
 
     useEffect(() => {
         if (!id) return;
@@ -27,9 +31,13 @@ const useSmartPaths = (playlist: Playlist | null, stats: Record<string, TrackSta
         return () => {
             cancelled = true;
         };
-    }, [id, updatedAt, stats]);
+    }, [id, updatedAt, smartEpoch]);
 
-    return result && result.id === id ? result.paths : [];
+    const raw = result && result.id === id ? result.paths : NO_SMART_PATHS;
+    return useMemo(
+        () => raw.filter(path => !hiddenEverywhere.has(path)),
+        [raw, hiddenEverywhere],
+    );
 };
 
 const rowsOf = (tracks: Track[]): ListRow[] => tracks.map(track => ({ key: track.path, track }));
@@ -70,8 +78,7 @@ export const useViewRows = (
         if (!playlist) return { rows: [], missingCount: 0 };
 
         if (playlist.type === 'smart') {
-            const paths = filterSmartPaths(smartPaths, stats);
-            const tracks = paths.flatMap(path => byRelPath.get(path) ?? []);
+            const tracks = smartPaths.flatMap(path => byRelPath.get(path) ?? []);
             return { rows: rowsOf(tracks), missingCount: 0 };
         }
 

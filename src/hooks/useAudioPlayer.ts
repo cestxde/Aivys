@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { markRewritten, trackUrl, useAudioController } from "./useAudioController";
 import { useAudioQueue } from "./useAudioQueue";
 import type { Track, PlayerSettings } from "../types";
@@ -312,38 +312,44 @@ export const useAudioPlayer = (
 		goTo(q.move(1, true));
 	};
 
-	// Re-subscribed every render, so the handler sees the current queue.
+	// Latest handlers without re-binding media listeners every render.
+	const onEndedRef = useRef(onEnded);
+	const onTimeRef = useRef<() => void>(() => {});
+	onEndedRef.current = onEnded;
+	onTimeRef.current = () => {
+		if (transitioning.current || stopAfterTrack.current || repeatMode === "one") return;
+		const next = nextAutoTrack();
+		if (!next?.play) {
+			audio.clearPreload();
+			return;
+		}
+		// Always call preload — same path still nudges a cold buffer (mode switch).
+		audio.preload(next.track.path);
+
+		if (transitionMode !== "crossfade" || crossfadeStarted.current) return;
+		const duration = audio.element.duration;
+		if (!Number.isFinite(duration) || duration <= 0) return;
+		const fadeFor = Math.min(crossfadeSec, Math.max(0.05, duration * 0.45));
+		if (audio.element.currentTime >= duration - fadeFor) {
+			startCrossfade(next.track);
+		}
+	};
+
 	useEffect(() => {
 		const element = audio.element;
-		element.addEventListener("ended", onEnded);
-		return () => element.removeEventListener("ended", onEnded);
-	});
+		const onEndedStable = () => onEndedRef.current();
+		element.addEventListener("ended", onEndedStable);
+		return () => element.removeEventListener("ended", onEndedStable);
+	}, [audio.element]);
 
 	// Preload next + start crossfade near the end (desktop).
 	useEffect(() => {
 		if (!audio.dual) return;
 		const element = audio.element;
-		const onTime = () => {
-			if (transitioning.current || stopAfterTrack.current || repeatMode === "one") return;
-			const next = nextAutoTrack();
-			if (!next?.play) {
-				audio.clearPreload();
-				return;
-			}
-			// Always call preload — same path still nudges a cold buffer (mode switch).
-			audio.preload(next.track.path);
-
-			if (transitionMode !== "crossfade" || crossfadeStarted.current) return;
-			const duration = element.duration;
-			if (!Number.isFinite(duration) || duration <= 0) return;
-			const fadeFor = Math.min(crossfadeSec, Math.max(0.05, duration * 0.45));
-			if (element.currentTime >= duration - fadeFor) {
-				startCrossfade(next.track);
-			}
-		};
-		element.addEventListener("timeupdate", onTime);
-		return () => element.removeEventListener("timeupdate", onTime);
-	});
+		const onTimeStable = () => onTimeRef.current();
+		element.addEventListener("timeupdate", onTimeStable);
+		return () => element.removeEventListener("timeupdate", onTimeStable);
+	}, [audio.dual, audio.element]);
 
 	// Keep preload in sync when queue / settings change. On gapless, also force the
 	// buffer warm in the background so the first handoff after a mode switch is ready.
@@ -422,30 +428,32 @@ export const useAudioPlayer = (
 	}, [native, transitionMode, delayMs, crossfadeSec]);
 
 	// Native advanced to the next track on its own (gapless / crossfade / delay).
+	const onAdvancedRef = useRef<(e: Event) => void>(() => {});
+	onAdvancedRef.current = (e: Event) => {
+		const detail = (e as CustomEvent<{
+			path: string; queueIndex: number; ui?: string;
+		}>).detail;
+		if (!detail) return;
+		setTrackSwapMs(
+			detail.ui === "crossfade"
+				? TRACK_SWAP_MS_CROSSFADE
+				: detail.ui === "abort"
+					? TRACK_SWAP_MS_FAST
+					: TRACK_SWAP_MS_NORMAL,
+		);
+		if (typeof detail.queueIndex === "number" && detail.queueIndex >= 0) {
+			q.jumpTo(detail.queueIndex);
+		} else if (detail.path) {
+			const at = q.order.findIndex(track => track.path === detail.path);
+			if (at >= 0) q.jumpTo(at);
+		}
+	};
 	useEffect(() => {
 		if (!native) return;
-		const onAdvanced = (e: Event) => {
-			const detail = (e as CustomEvent<{
-				path: string; queueIndex: number; ui?: string;
-			}>).detail;
-			if (!detail) return;
-			setTrackSwapMs(
-				detail.ui === "crossfade"
-					? TRACK_SWAP_MS_CROSSFADE
-					: detail.ui === "abort"
-						? TRACK_SWAP_MS_FAST
-						: TRACK_SWAP_MS_NORMAL,
-			);
-			if (typeof detail.queueIndex === "number" && detail.queueIndex >= 0) {
-				q.jumpTo(detail.queueIndex);
-			} else if (detail.path) {
-				const at = q.order.findIndex(track => track.path === detail.path);
-				if (at >= 0) q.jumpTo(at);
-			}
-		};
-		native.addEventListener("advanced", onAdvanced);
-		return () => native.removeEventListener("advanced", onAdvanced);
-	});
+		const onAdvancedStable = (e: Event) => onAdvancedRef.current(e);
+		native.addEventListener("advanced", onAdvancedStable);
+		return () => native.removeEventListener("advanced", onAdvancedStable);
+	}, [native]);
 
 	const { element } = audio;
 	useEffect(() => {
@@ -555,21 +563,33 @@ export const useAudioPlayer = (
 		audio.togglePlay();
 	};
 
+	const toggleShuffleRef = useRef(toggleShuffle);
+	const toggleRepeatModeRef = useRef(toggleRepeatMode);
+	toggleShuffleRef.current = toggleShuffle;
+	toggleRepeatModeRef.current = toggleRepeatMode;
+
 	useEffect(() => {
 		if (!native) return;
-		native.addEventListener("shufflebutton", toggleShuffle);
-		native.addEventListener("repeatbutton", toggleRepeatMode);
+		const onShuffle = () => toggleShuffleRef.current();
+		const onRepeat = () => toggleRepeatModeRef.current();
+		native.addEventListener("shufflebutton", onShuffle);
+		native.addEventListener("repeatbutton", onRepeat);
 		return () => {
-			native.removeEventListener("shufflebutton", toggleShuffle);
-			native.removeEventListener("repeatbutton", toggleRepeatMode);
+			native.removeEventListener("shufflebutton", onShuffle);
+			native.removeEventListener("repeatbutton", onRepeat);
 		};
-	});
+	}, [native]);
+
+	const queue = useMemo(
+		() => ({ order: q.order, index: q.index }),
+		[q.order, q.index],
+	);
 
 	return {
 		activePath,
 		playTrack, onNext, onPrev, previousTrack, resume, setStopAfterTrack,
 		playNext, addToQueue, forgetTracks,
-		queue: { order: q.order, index: q.index },
+		queue,
 		playAt, removeFromQueue: q.removeAt, setUpcoming, replacePath: q.replacePath, releaseWhile,
 		toggleShuffle, isShuffle,
 		repeatMode, toggleRepeatMode,

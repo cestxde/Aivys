@@ -9,14 +9,15 @@ import { systemViewTracks } from "../utils/views";
 import {
 	albumKeyOf, folderTracks, groupAlbums, groupArtists, hasFolders, subfolders, type TrackGroup,
 } from "../utils/groups";
-import { browseTracks } from "../utils/hidden";
 import { notifyError, notifyInfo } from "../utils/notify";
+import { useHiddenEverywherePaths, useLinkedArtistsByPath } from "../utils/statsKeys";
 import { useGroupCovers } from "./useGroupCovers";
 import type { useLibrary } from "./useLibrary";
 import type { useTrackStats } from "./useTrackStats";
 import type { usePlayerSettings } from "./usePlayerSettings";
 
 export type LibraryGroupCatalog = {
+	browseFiles: Track[];
 	groupCoverStore: ReturnType<typeof useGroupCovers>;
 	linkedByPath: Record<string, string[]>;
 	artists: TrackGroup[];
@@ -53,20 +54,15 @@ export function useLibraryGroupCatalog({
 	updateSettings: ReturnType<typeof usePlayerSettings>["updateSettings"];
 }): LibraryGroupCatalog {
 	const language = useI18n();
+	const hiddenEverywhere = useHiddenEverywherePaths(trackStats.stats);
 	const browseFiles = useMemo(
-		() => browseTracks(files, trackStats.stats),
-		[files, trackStats.stats],
+		() => files.filter(track => !hiddenEverywhere.has(track.relPath)),
+		[files, hiddenEverywhere],
 	);
 	const groupCoverStore = useGroupCovers(browseFiles);
 	const { withCovers } = groupCoverStore;
 
-	const linkedByPath = useMemo(() => {
-		const linked: Record<string, string[]> = {};
-		for (const [path, st] of Object.entries(trackStats.stats)) {
-			if (st.linkedArtists?.length) linked[path] = st.linkedArtists;
-		}
-		return linked;
-	}, [trackStats.stats]);
+	const linkedByPath = useLinkedArtistsByPath(trackStats.stats);
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- names are translated
 	const artists = useMemo(
 		() => withCovers("artist", groupArtists(browseFiles, linkedByPath)),
@@ -138,6 +134,7 @@ export function useLibraryGroupCatalog({
 	}, [files]);
 
 	return {
+		browseFiles,
 		groupCoverStore,
 		linkedByPath,
 		artists,

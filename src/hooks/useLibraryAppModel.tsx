@@ -41,7 +41,6 @@ import type { ThemePreference } from "../utils/theme";
 import type { PlayerSettings } from "../types";
 import type { usePlayerSettings } from "./usePlayerSettings";
 import { useLibraryGroupCatalog, useLibraryViewGroup } from "./useLibraryCollections";
-import { browseTracks } from "../utils/hidden";
 import { useLibraryListState } from "./useLibraryListState";
 import { useLibraryShellPanels } from "./useLibraryShellPanels";
 import { composeLibraryShellProps } from "./composeLibraryShellProps";
@@ -112,13 +111,15 @@ export function useLibraryAppModel({
 	const files = library.files;
 	const sleep = useSleepTimer(element, volume, setStopAfterTrack);
 	const eq = useEqualizer(elements, volume);
-	const currentTrack = files.find(f => f.path === activePath);
 
+	const tracksByAbsPath = useMemo(() => new Map(files.map(f => [f.path, f])), [files]);
 	const tracksByPath = useMemo(() => new Map(files.map(f => [f.relPath, f])), [files]);
+	const currentTrack = activePath ? tracksByAbsPath.get(activePath) : undefined;
 
 	const tags = useTags(files);
 	const trackStats = useTrackStats(files, tags.byId);
-	const browseFiles = useMemo(() => browseTracks(files, trackStats.stats), [files, trackStats.stats]);
+	const catalog = useLibraryGroupCatalog({ files, trackStats, settings, library, updateSettings });
+	const browseFiles = catalog.browseFiles;
 	const tagClipboard = useTagClipboard();
 	usePlayTracking(element, currentTrack ?? null, trackStats.recordPlay, trackStats.recordComplete);
 	useListenTracking(element, currentTrack ?? null, trackStats.recordListen);
@@ -143,8 +144,6 @@ export function useLibraryAppModel({
 
 	const playlists = usePlaylists(files);
 	const pins = usePins(files);
-
-	const catalog = useLibraryGroupCatalog({ files, trackStats, settings, library, updateSettings });
 
 	const clearSearchRef = useRef(() => {});
 	const selectedRowsLengthRef = useRef(0);

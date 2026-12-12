@@ -261,22 +261,34 @@ export function useLibraryListState({
 	}, []);
 
 	const showsTrackList = !CARD_PAGES.includes(listView.kind);
+	const listKeysRef = useRef({
+		selectedCount: 0,
+		displayCount: 0,
+		clearSelection,
+		selectAll,
+	});
+	listKeysRef.current = {
+		selectedCount: selectedRows.length,
+		displayCount: displayRows.length,
+		clearSelection,
+		selectAll,
+	};
 	useEffect(() => {
 		if (!showsTrackList) return;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.defaultPrevented || document.querySelector(".dialog-backdrop, .context-menu, .cover-viewer-backdrop")) return;
 			if ((e.target as HTMLElement | null)?.matches("input, textarea, select, [contenteditable]")) return;
-			if (e.key === "Escape" && selectedRows.length > 0) {
-				clearSelection();
-			} else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && displayRows.length > 0) {
+			const latest = listKeysRef.current;
+			if (e.key === "Escape" && latest.selectedCount > 0) {
+				latest.clearSelection();
+			} else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && latest.displayCount > 0) {
 				e.preventDefault();
-				selectAll();
+				latest.selectAll();
 			}
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	// eslint-disable-next-line react-hooks/exhaustive-deps -- matches prior every-render subscription
-	});
+	}, [showsTrackList]);
 
 	const emptyText = t(isFiltering
 		? "empty.search"
