@@ -1,6 +1,6 @@
 import { MobileHeader, Sidebar } from "../components/Sidebar/Sidebar";
 import { CARD_PAGES } from "./types";
-import { SECTION_TITLES } from "./views";
+import { SECTION_TITLES, viewKeyOf } from "./views";
 import { LibraryCardViews } from "./LibraryCardViews";
 import { LibraryTrackPane } from "./LibraryTrackPane";
 import { LibraryDesktopPanel, LibraryPlayerChrome } from "./LibraryPlayerChrome";
@@ -25,6 +25,7 @@ export function LibraryAppShell(props: LibraryAppShellProps) {
 				onOpenDrawer={() => setDrawerOpen(true)}
 				title={t(SECTION_TITLES[listView.kind === "system" ? listView.id : listView.kind])}
 				summary={listView.kind === "system" ? viewSummary : null}
+				viewKey={viewKeyOf(listView)}
 				search={isPhone ? (hasTrackList ? {
 					query: searchQuery,
 					placeholder: t("toolbar.search"),

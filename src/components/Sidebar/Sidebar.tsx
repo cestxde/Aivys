@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Library, ListMusic, Tag, Heart, FolderOpen, History, TrendingUp, MicVocal, Disc3, Folder, Menu, Search, Settings, Settings2, X, CheckCheck, Languages, Check, ChartColumn, ListChecks, EyeOff } from "lucide-react";
 import { ThemedLogo } from "../ThemedLogo";
 import { PlayingMark } from "../CardPlayButton/CardPlayButton";
@@ -259,6 +259,8 @@ interface MobileHeaderProps {
     title: string;
     /** Under it: the list's size ("120 tracks · 7 h"), where the page has no heading of its own. */
     summary: string | null;
+    /** Collapses the search field when the user leaves this view. */
+    viewKey: string;
     /** The page's search (tracks) or filter (cards), opened from the bar. */
     search: MobileSearch | null;
     /** Pages of cards: grid or list, plus shared grid density. */
@@ -277,7 +279,7 @@ interface MobileHeaderProps {
  * the sidebar, the section on screen, and what the page has to do with it
  * (its search, its grid or list).
  */
-export const MobileHeader = ({ onOpenDrawer, title, summary, search, layout, selection }: MobileHeaderProps) => {
+export const MobileHeader = ({ onOpenDrawer, title, summary, viewKey, search, layout, selection }: MobileHeaderProps) => {
     const [searchOpen, setSearchOpen] = useState(false);
     const [scriptsAt, setScriptsAt] = useState<{ x: number; y: number } | null>(null);
     const closeScripts = useCallback(() => setScriptsAt(null), []);
@@ -285,8 +287,12 @@ export const MobileHeader = ({ onOpenDrawer, title, summary, search, layout, sel
     const scriptOptions = FILTER_SCRIPTS.filter(
         ({ bit }) => search?.scripts && (search.scripts.available & bit) !== 0,
     );
-    // Open while asked to, or while there is something searched / filtered for.
-    const searching = search !== null && (searchOpen || search.query !== "" || scriptMask !== 0);
+    // Only while the user opened it — a page change must not keep the field up.
+    const searching = search !== null && searchOpen;
+    useEffect(() => {
+        setSearchOpen(false);
+        setScriptsAt(null);
+    }, [viewKey]);
     const closeSearch = () => {
         setSearchOpen(false);
         setScriptsAt(null);
