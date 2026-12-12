@@ -48,7 +48,7 @@ export function LibraryTrackPane(props: LibraryAppShellProps) {
 	const chromeRef = useRef<HTMLDivElement>(null);
 	const { compact, showScrollTop } = useHeaderCollapse(
 		listRef,
-		`${viewKey}|${searchQuery}|${scriptMask}`,
+		`${viewKey}|${searchQuery}|${scriptMask}|${displayFiles.length}`,
 		collapseEnabled,
 		{ phone: isPhone, chromeRef },
 	);
