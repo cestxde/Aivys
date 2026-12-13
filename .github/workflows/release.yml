@@ -1,7 +1,7 @@
 # A pushed version tag (`npm version …` then `git push --follow-tags`) builds
-# the Windows installer, signs the update with the updater key and puts both,
-# with latest.json for the app's updater, on a draft GitHub release. The Android
-# app is built and signed as well, its APK attached to the same release.
+# Windows (NSIS) and Linux (deb + AppImage) installers, signs updater artifacts,
+# and puts them with latest.json on a draft GitHub release. The Android app is
+# built and signed as well, its APK attached to the same release.
 # Publishing the draft is what makes installed apps see the new version.
 name: Release
 
@@ -59,9 +59,53 @@ jobs:
           # Update artifacts only here: a local build has no signing key.
           args: --config src-tauri/tauri.release.conf.json
 
+  linux:
+    # Kubuntu / Ubuntu — primary Linux target (.deb + AppImage).
+    runs-on: ubuntu-22.04
+    needs: [windows]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libfuse2 \
+            libayatana-appindicator3-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Aivys ${{ github.ref_name }}
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: true
+          args: --config src-tauri/tauri.release.conf.json
+
   android:
     # After the Windows job, which creates the draft release this uploads to.
-    needs: [windows]
+    needs: [windows, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
