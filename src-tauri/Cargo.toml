@@ -43,8 +43,8 @@ tauri-plugin-process = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
 
-# Taskbar thumbnail buttons (src/taskbar.rs) and the system media controls
-# (src/media_controls.rs).
+# Taskbar thumbnail buttons (src/taskbar.rs) and Windows SMTC
+# (src/media_controls/windows_smtc.rs).
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
   "Foundation",
@@ -59,3 +59,8 @@ windows = { version = "0.62", features = [
   "Win32_System_WinRT",
   "Win32_UI_WindowsAndMessaging",
 ] }
+
+# MPRIS media keys / now-playing (src/media_controls/linux_mpris.rs).
+# 0.8 keeps MSRV aligned with this crate; 0.9 needs a newer rustc.
+[target.'cfg(target_os = "linux")'.dependencies]
+souvlaki = "0.8"

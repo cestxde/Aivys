@@ -21,11 +21,10 @@ interface MediaActions {
 }
 
 /**
- * The system's media controls (Windows: the volume flyout, quick settings,
- * the lock screen, media keys; Android: the notification, the lock screen,
- * headset buttons): they show the loaded track and control playback. On
- * Windows through the backend; on Android the app's player has them, and
- * plays and pauses by itself.
+ * The system's media controls (Windows SMTC; Linux MPRIS; Android notification /
+ * lock screen / headset via the native player): show the loaded track and
+ * control playback. Desktop goes through the Rust media_controls backends;
+ * Android plays and pauses in the app's player itself.
  */
 export const useMediaControls = (
     element: HTMLAudioElement,
