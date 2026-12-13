@@ -1,6 +1,6 @@
 //! The tray icon (desktop): a click shows the window, its menu plays, pauses
 //! and skips, and quits the app. Its playback items are sent to the frontend
-//! as the media keys' are (`media-control`, see media_controls.rs). The
+//! as the media keys' are (`media-control`, see `media_controls/`). The
 //! frontend gives the menu's texts in its language (`set_tray_labels`) and
 //! decides whether closing the window only hides it here.
 

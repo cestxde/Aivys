@@ -31,18 +31,24 @@ new version with its release notes.
    `package.json`, `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, commits
    and tags `vX.Y.Z`.
 2. `git push --follow-tags`.
-3. The `Release` workflow (`.github/workflows/release.yml`) builds the Windows
-   installer on GitHub, signs the update and creates a **draft** release with
-   the installer, its signature and `latest.json`. The notes are made from the
-   commits since the previous tag (`scripts/release-notes.js`): `feat:` under
-   "New", `fix:` under "Fixed", the Android app's own (`feat: android: …`)
+3. The `Release` workflow (`.github/workflows/release.yml`) builds on GitHub:
+   - **Windows** (`windows-latest`): NSIS installer, signature, starts the
+     **draft** release and `latest.json`.
+   - **Linux** (`ubuntu-22.04`, after Windows): `.deb` and **AppImage**,
+     signatures, merges into the same draft / updater JSON. Primary support
+     target is **Kubuntu**; AppImage is the portable fallback.
+   - **Android** (after desktop jobs): signed APK attached to the same release.
+   Notes come from commits since the previous tag (`scripts/release-notes.js`):
+   `feat:` under "New", `fix:` under "Fixed", Android-only (`feat: android: …`)
    under "Android"; other commits are left out.
 4. Check the draft (edit the notes if needed) and **publish** it. Only then do
    installed apps see the new version.
 
-Update files are built only in the workflow
-(`src-tauri/tauri.release.conf.json`), so a local `npx tauri build` works
-without the key.
+`bundle.targets` in `tauri.conf.json` lists `nsis`, `deb`, and `appimage`;
+each OS job builds what that platform can produce. Update files are built only
+in the workflow (`src-tauri/tauri.release.conf.json`), so a local
+`npx tauri build` works without the key (on Linux you get `.deb` + AppImage
+locally unsigned for updater purposes).
 
 ## Versions
 

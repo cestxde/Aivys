@@ -30,7 +30,8 @@ Aivys **не** делает свою сеть синхронизации. Пол
 | :--- | :--- | :--- |
 | **Android** | В разработке | Проверялся на Samsung A55 |
 | **Windows** | В разработке | Windows 11 |
-| **Linux / macOS** | В планах | — |
+| **Linux** | Экспериментально | Основная цель: **Kubuntu** (`.deb`; AppImage запасной). Другие дистры — сборка из исходников / PR. |
+| **macOS** | В планах | — |
 
 ## Статус проекта
 
@@ -38,7 +39,8 @@ Aivys **не** делает свою сеть синхронизации. Пол
 
 - нормальный офлайн-UX библиотеки на ПК и Android;
 - устойчивый файловый формат, удобный для библиотек на нескольких устройствах;
-- скорость сканирования больших папок (особенно на Android).
+- скорость сканирования больших папок (особенно на Android);
+- повседневное прослушивание на Kubuntu (кодеки WebKitGTK, MPRIS, трей).
 
 ## Разработка
 
@@ -53,9 +55,35 @@ Aivys **не** делает свою сеть синхронизации. Пол
     * `ANDROID_HOME` → Android SDK;
     * `NDK_HOME` → версия NDK (например `...\ndk\26.x.x`).
 
+#### Kubuntu / Ubuntu (десктоп)
+
+Пакеты для сборки и запуска (Kubuntu 22.04+):
+
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+  build-essential curl wget file libssl-dev \
+  libwebkit2gtk-4.1-dev \
+  libayatana-appindicator3-dev librsvg2-dev patchelf \
+  libfuse2
+```
+
+Воспроизведение идёт через `<audio>` в WebKitGTK. Поставьте плагины GStreamer, чтобы декодировались обычные форматы библиотеки:
+
+```bash
+sudo apt-get install -y \
+  gstreamer1.0-plugins-base \
+  gstreamer1.0-plugins-good \
+  gstreamer1.0-plugins-bad \
+  gstreamer1.0-plugins-ugly \
+  gstreamer1.0-libav
+```
+
+После `npm run tauri dev` откройте реальную библиотеку `.aivys/` и проверьте **flac**, **mp3**, **m4a/aac**, **ogg/opus**, **wav**. Если формат молчит — сначала пакеты GStreamer, не баг приложения. Медиаклавиши / now-playing Plasma — через MPRIS (`src-tauri/src/media_controls/`). Трей и close-to-tray на Plasma должны работать; нет иконки — проверьте StatusNotifier / AppIndicator.
+
 ### Первый запуск
 
-```powershell
+```bash
 git clone https://github.com/cestxde/Aivys.git
 cd Aivys
 
@@ -73,13 +101,24 @@ npm run tauri android init
 npm run tauri dev
 ```
 
+**Linux (Kubuntu)**
+
+```bash
+npm run tauri dev
+# локальный пакет: npm run tauri build   # .deb и AppImage
+```
+
 **Android** — устройство по USB с отладкой:
 
-```powershell
+```bash
 npm run tauri android dev
 ```
 
 > Если много сетевых адаптеров (VPN, Radmin, мосты ВМ), у основного Wi‑Fi/Ethernet должен быть наивысший приоритет (наименьшая метрика), иначе Android-dev может не достучаться до ПК.
+
+### Media backends (для контрибьюторов)
+
+Медиаклавиши на десктопе — небольшой подключаемый API в [`src-tauri/src/media_controls/`](src-tauri/src/media_controls/mod.rs): реализуйте `MediaBackend`, добавьте модуль (см. `windows_smtc.rs` / `linux_mpris.rs`) и зарегистрируйте его под `cfg` в `active`. Фронтенд только вызывает `set_media_state` и слушает `media-control`.
 
 Релизы: [`docs/releasing.md`](docs/releasing.md).
 
